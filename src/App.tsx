@@ -1,0 +1,47 @@
+import { useCallback, useState } from 'react';
+import { EarthView } from './components/EarthView';
+import { TopBar } from './components/TopBar';
+import { InfoPanel } from './components/InfoPanel';
+import { ControlBar } from './components/ControlBar';
+import { isForecastStale, useSpaceWeather } from './data/useSpaceWeather';
+import { useNow } from './useNow';
+
+export function App() {
+  const weather = useSpaceWeather();
+  const [autoRotate, setAutoRotate] = useState(true);
+  const [auroraVisible, setAuroraVisible] = useState(true);
+  const [cloudsVisible, setCloudsVisible] = useState(true);
+  const [resetToken, setResetToken] = useState(0);
+  const onReset = useCallback(() => setResetToken((n) => n + 1), []);
+  const now = useNow(30_000);
+  const stale = isForecastStale(weather.ovation, now);
+
+  return (
+    <div className="app">
+      <EarthView
+        grid={weather.ovation?.grid ?? null}
+        autoRotate={autoRotate}
+        auroraVisible={auroraVisible}
+        cloudsVisible={cloudsVisible}
+        resetToken={resetToken}
+      />
+      <div className="vignette" aria-hidden="true" />
+      <TopBar
+        status={weather.status}
+        lastSuccess={weather.lastSuccess}
+        fromCache={weather.ovationSource === 'cache'}
+        forecastStale={stale}
+      />
+      <InfoPanel ovation={weather.ovation} kp={weather.kp} forecastStale={stale} />
+      <ControlBar
+        autoRotate={autoRotate}
+        auroraVisible={auroraVisible}
+        cloudsVisible={cloudsVisible}
+        onAutoRotate={setAutoRotate}
+        onAurora={setAuroraVisible}
+        onClouds={setCloudsVisible}
+        onReset={onReset}
+      />
+    </div>
+  );
+}

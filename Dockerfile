@@ -1,0 +1,47 @@
+# syntax=docker/dockerfile:1
+#
+# Aurora Earth — multi-stage image.
+#   deps    : install exact dependency tree from package-lock.json
+#   dev     : Vite dev server for local development (source is bind-mounted by compose)
+#   build   : type-check, unit tests, production build
+#   runtime : minimal non-root nginx serving the static build on :8080
+#
+# No secrets are needed or accepted at build time.
+
+ARG NODE_IMAGE=node:26-alpine
+ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.30-alpine
+
+# ---------- deps ----------
+FROM ${NODE_IMAGE} AS deps
+WORKDIR /app
+ENV NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit
+
+# ---------- dev ----------
+FROM ${NODE_IMAGE} AS dev
+ENV NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false
+WORKDIR /app
+# node_modules is a named volume in compose; pre-create it so the volume is owned by `node`.
+RUN mkdir -p /app/node_modules && chown -R node:node /app
+COPY --chmod=755 docker/dev-entrypoint.sh /usr/local/bin/dev-entrypoint
+USER node
+EXPOSE 5173
+ENTRYPOINT ["dev-entrypoint"]
+CMD ["npm", "run", "dev"]
+
+# ---------- build ----------
+FROM deps AS build
+COPY . .
+RUN npm run check && npm run build
+
+# ---------- runtime ----------
+FROM ${NGINX_IMAGE} AS runtime
+COPY nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+# Image default user is the unprivileged `nginx` (uid 101); stated explicitly for clarity.
+USER 101
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1

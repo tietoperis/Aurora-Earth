@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+
+# Environment files: never commit secrets
+.env
+.env.*
+!.env.example
+
+# Editors / tooling
+.vscode/
+.idea/
+.vercel/
+.claude/settings.local.json

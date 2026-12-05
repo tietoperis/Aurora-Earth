@@ -1,0 +1,18 @@
+# Keep the build context minimal and secret-free
+node_modules
+dist
+coverage
+.git
+.gitignore
+.env
+.env.*
+.vercel
+.vscode
+.idea
+.claude
+*.log
+.DS_Store
+docker-compose.yml
+Dockerfile
+README.md
+CLAUDE.md

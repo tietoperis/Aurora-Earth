@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "aurora-dev (docker)",
+      "runtimeExecutable": "docker",
+      "runtimeArgs": ["compose", "--profile", "dev", "up", "dev"],
+      "port": 5173
+    },
+    {
+      "name": "aurora-web (docker, production-like)",
+      "runtimeExecutable": "docker",
+      "runtimeArgs": ["compose", "up", "--build", "web"],
+      "port": 8080
+    }
+  ]
+}
