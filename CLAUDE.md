@@ -11,7 +11,8 @@ Static frontend only: no backend, database, auth or API keys.
   via `docker compose`. The host only needs Docker.
 - **No public deployments without a direct order from the user.** Do not deploy to Vercel or any
   other public host, create projects there, or push images to registries unless explicitly told to.
-  A threat analysis precedes any public release.
+- **Privacy texts must stay accurate:** if analytics, third-party requests or storage change, update
+  the in-app privacy note (`InfoPanel.tsx`) and the README Privacy section.
 - **Commits:** leave "Co-Authored-By: Claude" (and any other Claude attribution) lines out of commit
   messages. Commit only when asked.
 - Never commit secrets. Never expose private env vars to client code (no non-`VITE_` secrets, and no
@@ -53,7 +54,8 @@ public/textures/  bundled NASA textures (public domain), served from 'self'
 - **Coordinate frame:** everything is rendered in an Earth-fixed frame. The Sun direction is computed
   from the subsolar point (low-precision NOAA/Meeus solar algorithm from current UTC). Auto-rotation
   orbits the camera, so lighting always matches real geography. Initial view: Europe + Atlantic.
-- **Textures** (`public/textures/`, 4K + 2K variants; 2K on small screens): NASA Blue Marble NG Dec 2004
+- **Textures** (`public/textures/`, 2K/4K/8K variants; `detectQuality()` in `EarthScene.ts` picks the
+  tier, 8K is swapped in after first render on capable desktops; lights/clouds are R8 on the GPU): NASA Blue Marble NG Dec 2004
   (day), lights extracted from NASA Black Marble 2016, clouds from one NOAA CPC IR frame via NASA SVS
   #4439. The cloud source only covers ~±58° lat, so clouds fade out poleward (`CLOUD_DATA_LAT`).
   Clouds are illustrative, not current weather — UI says so.
@@ -97,8 +99,11 @@ public/textures/  bundled NASA textures (public domain), served from 'self'
 
 - Shader edits hot-swap the module but the scene is created once: reload the page to see them.
 - `window.__earth` exposes the scene in dev builds only (for debugging uniforms/camera).
-- Dynamic resolution only steps the pixel ratio down (cap 1.5, floor 1.0) when FPS < 48.
+- Dynamic resolution only steps the pixel ratio down (cap 2 on 8K tier / 1.5 otherwise, floor 1.0) when FPS < 48.
 - The in-app browser pane caps rAF at ~30 Hz; don't judge FPS there.
+- The 8K cloud source TIFF (SVS #4439, 8192 frames) uses associated alpha: multiply RGB by alpha when
+  converting, otherwise clouds come out white.
+- Vercel Web Analytics (`<Analytics />` in `App.tsx`) only works on Vercel; locally its script 404s.
 
 ## Verification
 

@@ -26,6 +26,33 @@ export interface SceneCallbacks {
   onError?: (error: SceneError) => void;
 }
 
+type TextureRes = '2k' | '4k' | '8k';
+
+interface QualityProfile {
+  /** Textures loaded first, so the globe appears quickly. */
+  baseRes: TextureRes;
+  /** Upgrade to 8K textures in the background after the first render. */
+  upgradeTo8k: boolean;
+  maxPixelRatio: number;
+}
+
+/**
+ * Pick texture resolution and render density for this device. 8K needs GPU support for
+ * 8192 px textures, a fine pointer (not a phone or tablet) and, where the browser reports it,
+ * at least 8 GB of device memory. GPU memory with 8K: ~180 MB day map + 2 x ~45 MB R8 maps.
+ */
+function detectQuality(renderer: THREE.WebGLRenderer): QualityProfile {
+  const maxTex = renderer.capabilities.maxTextureSize;
+  const dpr = window.devicePixelRatio || 1;
+  const shortSide = Math.min(window.screen.width, window.screen.height) * dpr;
+  const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  const deviceMemory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  const strongDevice = !coarsePointer && (deviceMemory === undefined || deviceMemory >= 8);
+  const baseRes: TextureRes = shortSide >= 900 && maxTex >= 4096 ? '4k' : '2k';
+  const upgradeTo8k = baseRes === '4k' && maxTex >= 8192 && strongDevice;
+  return { baseRes, upgradeTo8k, maxPixelRatio: upgradeTo8k ? 2 : 1.5 };
+}
+
 export function isWebGL2Available(): boolean {
   try {
     const canvas = document.createElement('canvas');
@@ -66,11 +93,15 @@ export class EarthScene {
   private fpsFrames = 0;
   private fpsTime = 0;
   private slowSeconds = 0;
+  private readonly quality: QualityProfile;
+  /** Texture resolution currently on the globe (exposed for diagnostics). */
+  textureRes: TextureRes | null = null;
   fps = 0;
 
   constructor(private readonly container: HTMLElement, private readonly callbacks: SceneCallbacks = {}) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    this.quality = detectQuality(this.renderer);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality.maxPixelRatio));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.0;
@@ -202,32 +233,80 @@ export class EarthScene {
     this.stars.material.uniforms.uPixelRatio!.value = this.renderer.getPixelRatio();
   }
 
-  private async loadTextures(): Promise<void> {
-    const short = Math.min(window.screen.width, window.screen.height) * window.devicePixelRatio;
-    const maxTex = this.renderer.capabilities.maxTextureSize;
-    const res = short >= 900 && maxTex >= 4096 ? '4k' : '2k';
+  private async loadTextureSet(res: TextureRes): Promise<EarthTextures> {
     const loader = new THREE.TextureLoader();
-    const anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-    const load = async (name: string, srgb: boolean) => {
+    const anisotropy = Math.min(16, this.renderer.capabilities.getMaxAnisotropy());
+    const load = async (name: string, kind: 'color' | 'mask') => {
       const tex = await loader.loadAsync(`/textures/earth_${name}_${res}.jpg`);
-      tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      if (kind === 'color') {
+        tex.colorSpace = THREE.SRGBColorSpace;
+      } else {
+        // Single-channel data: store as R8 on the GPU (4x less memory than RGBA).
+        tex.colorSpace = THREE.NoColorSpace;
+        tex.format = THREE.RedFormat;
+      }
       tex.anisotropy = anisotropy;
       tex.wrapS = THREE.RepeatWrapping;
       return tex;
     };
+    const [day, lights, clouds] = await Promise.all([load('day', 'color'), load('lights', 'mask'), load('clouds', 'mask')]);
+    return { day, lights, clouds };
+  }
+
+  private async loadTextures(): Promise<void> {
     try {
-      const [day, lights, clouds] = await Promise.all([load('day', true), load('lights', false), load('clouds', false)]);
-      if (this.disposed) return;
-      const textures: EarthTextures = { day, lights, clouds };
+      const textures = await this.loadTextureSet(this.quality.baseRes);
+      if (this.disposed) {
+        disposeTextures(textures);
+        return;
+      }
       this.earth = createEarth(textures, this.sunDir);
       this.clouds = createClouds(textures, this.sunDir);
       this.scene.add(this.earth.mesh, this.clouds.mesh);
       // Upload textures / compile shaders before the first visible frame.
       await this.renderer.compileAsync(this.scene, this.camera);
+      this.textureRes = this.quality.baseRes;
       this.callbacks.onReady?.();
     } catch {
       if (!this.disposed) this.callbacks.onError?.('textures-failed');
+      return;
     }
+    if (this.quality.upgradeTo8k) void this.upgradeTextures('8k');
+  }
+
+  /** Swap in sharper textures in the background; on any failure keep the current ones. */
+  private async upgradeTextures(res: TextureRes): Promise<void> {
+    let next: EarthTextures;
+    try {
+      next = await this.loadTextureSet(res);
+    } catch {
+      return;
+    }
+    if (this.disposed || !this.earth || !this.clouds) {
+      disposeTextures(next);
+      return;
+    }
+    // Upload one texture per frame to spread the main-thread cost.
+    for (const tex of [next.day, next.lights, next.clouds]) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      if (this.disposed) {
+        disposeTextures(next);
+        return;
+      }
+      this.renderer.initTexture(tex);
+    }
+    const eu = this.earth.material.uniforms;
+    const previous: EarthTextures = {
+      day: eu.uDayMap!.value as THREE.Texture,
+      lights: eu.uLightsMap!.value as THREE.Texture,
+      clouds: eu.uCloudMap!.value as THREE.Texture,
+    };
+    eu.uDayMap!.value = next.day;
+    eu.uLightsMap!.value = next.lights;
+    eu.uCloudMap!.value = next.clouds;
+    this.clouds.material.uniforms.uCloudMap!.value = next.clouds;
+    this.textureRes = res;
+    disposeTextures(previous);
   }
 
   private updateSun(force = false): void {
@@ -308,6 +387,12 @@ export class EarthScene {
     event.preventDefault();
     this.callbacks.onError?.('context-lost');
   };
+}
+
+function disposeTextures(t: EarthTextures): void {
+  t.day.dispose();
+  t.lights.dispose();
+  t.clouds.dispose();
 }
 
 function approach(current: number, target: number, step: number): number {

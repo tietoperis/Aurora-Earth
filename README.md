@@ -57,7 +57,7 @@ Stop everything with `docker compose down`. To also drop the dependency volume, 
 
 | Layer | Source | Live? |
 |---|---|---|
-| Day surface | NASA Blue Marble Next Generation, Dec 2004, topography + bathymetry | Static |
+| Day surface | NASA Blue Marble Next Generation, Dec 2004, topography + bathymetry (2K/4K/8K) | Static |
 | City lights | NASA Black Marble 2016 (VIIRS); the lights are extracted from the base map | Static |
 | Clouds | NOAA CPC global merged IR cloud layer, via NASA SVS (one frame) | **Static, illustrative** |
 | Sunlight / terminator | Solar position computed locally from current UTC | Real time |
@@ -123,6 +123,22 @@ Both endpoints send `Access-Control-Allow-Origin: *`, so the browser fetches the
 
 ---
 
+## Privacy
+
+- **No cookies and no advertising trackers.**
+- **Vercel Web Analytics** (`<Analytics />` in `src/App.tsx`) collects anonymous, cookie-free
+  page-view statistics on the Vercel deployment. It loads from the same origin
+  (`/_vercel/insights/`), so the CSP needs no changes. Locally (Docker/Vite) the script is
+  unavailable and simply fails to load.
+- **Vercel** (hosting) and **NOAA** (data, fetched directly by the browser) both see visitors' IP
+  addresses.
+- **Browser storage:** the last valid forecast is kept in `localStorage` in the visitor's own
+  browser.
+
+The in-app note under the info panel states the same.
+
+---
+
 ## Architecture
 
 ```
@@ -156,9 +172,14 @@ src/
 
 **Performance.**
 - Geometry, textures and materials are created once; per frame only uniforms change.
-- The pixel ratio is capped at 1.5, with downscale-only dynamic resolution that steps towards 1.0
-  if the frame rate stays under 48 FPS.
-- Phones (or GPUs without 4K texture support) get 2K textures.
+- **Texture tiers:** 2K on phones and small screens; 4K first on larger screens. Capable desktops
+  (8192 px texture support, a fine pointer, and ≥ 8 GB memory where the browser reports it) then
+  swap to 8K in the background, about 7.5 MB extra. The swap uploads one texture per frame.
+- **GPU memory:** city-light and cloud maps are uploaded as single-channel R8 textures, so 8K
+  needs about 270 MB of GPU memory in total.
+- **Pixel ratio:** capped at 2 on the 8K tier and 1.5 otherwise. Downscale-only dynamic
+  resolution steps it towards 1.0 if the frame rate stays under 48 FPS.
+- **Anisotropic filtering** is up to 16x.
 
 ---
 
@@ -188,7 +209,6 @@ src/
   validation.
 - **No source maps** in production builds.
 
-See [THREAT_MODEL.md](THREAT_MODEL.md) for the threat analysis and the pre-launch checklist.
 
 ---
 
@@ -205,11 +225,11 @@ The app is a plain Vite static site, so Vercel's native build works without cont
 
 `package.json` pins `engines.node` to `26.x`, matching the Docker images.
 
-**Before the first public deploy,** complete the actions in [THREAT_MODEL.md](THREAT_MODEL.md):
+**Recommended account and project settings:**
 - 2FA on GitHub and Vercel
-- branch protection on `main`
-- preview deployment protection
-- spend alerts
+- branch protection on `main` (required CI)
+- Deployment Protection for preview deployments
+- spend or usage alerts in Vercel
 
 **Steps:**
 

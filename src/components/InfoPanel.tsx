@@ -111,9 +111,11 @@ export function InfoPanel({ ovation, kp, forecastStale }: Props) {
         <strong>Data:</strong> NOAA Space Weather Prediction Center (OVATION, Kp).{' '}
         <strong>Imagery:</strong> NASA Earth Observatory (Blue Marble, Black Marble), NASA SVS / NOAA CPC
         (clouds).{' '}
-        <strong>Privacy:</strong> no cookies or tracking. Your browser loads data directly from NOAA
-        (services.swpc.noaa.gov), which sees your IP address; the latest forecast is kept only in this
-        browser&rsquo;s local storage.
+        <strong>Privacy:</strong> no cookies and no advertising trackers. Anonymous page-view statistics
+        are collected with Vercel Web Analytics (cookie-free; no personal profile is built). The site is
+        hosted by Vercel, which processes your IP address to serve it. Your browser loads data directly
+        from NOAA (services.swpc.noaa.gov), which also sees your IP address. The latest forecast is kept
+        only in this browser&rsquo;s local storage.
       </p>
       </div>
     </aside>
