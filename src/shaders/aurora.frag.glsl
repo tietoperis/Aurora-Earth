@@ -1,4 +1,4 @@
-// Aurora: volumetric ray march through a spherical shell (aurora altitude band, exaggerated).
+// Aurora: volumetric ray march through a spherical shell (aurora altitude band, true scale).
 //
 // DATA-DRIVEN: where aurora appears and how bright it is comes from the NOAA OVATION grid
 //   (uFieldPrev/uFieldCurr: 360x181 probability %, bilinear-filtered on the GPU, cross-faded).

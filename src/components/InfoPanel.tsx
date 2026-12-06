@@ -212,7 +212,7 @@ export function InfoPanel({ ovation, kp, forecastStale, viewer }: Props) {
 
       <p className="panel__note">
         Aurora location and brightness follow the NOAA OVATION forecast (probability of visible aurora).
-        Curtain shapes and motion are illustrative, not observed. Height is exaggerated ×2.5. Clouds are a
+        Curtain shapes and motion are illustrative, not observed. Height is to scale (about 100–300 km). Clouds are a
         static satellite-derived layer, not current weather.
       </p>
       <p className="panel__note panel__credits">

@@ -68,7 +68,7 @@ public/textures/  bundled NASA textures (public domain), served from 'self'
     `scene/AuroraPass.ts`, composited additively before bloom. Curtain structure/motion is
     synthesized in geomagnetic coordinates. UI states that motion is illustrative and
     distribution/intensity come from NOAA. Brightness knob: `uGain` in `scene/layers.ts`.
-  - Height exaggerated ~2.5x vs. real 100–300 km so curtains read from orbit (documented).
+  - Height at true scale (100–300 km; `AURORA_HEIGHT_EXAGGERATION = 1`, was 2.5 — user chose realism).
   - Dimmed on the sunlit side (real aurora is not visible in daylight).
   - Small threshold to suppress near-pole noise. Crossfade old -> new grid over a few seconds.
   - Both hemispheres.

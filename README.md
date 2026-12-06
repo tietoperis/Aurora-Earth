@@ -76,8 +76,9 @@ Stop everything with `docker compose down`. To also drop the dependency volume, 
 - **Curtain structure and movement are synthesized.** Folds, rays and flicker are procedural and
   aligned with geomagnetic latitude so they follow the oval. *Where* aurora appears and *how bright*
   it is come entirely from the NOAA grid.
-- **Height is exaggerated ×2.5.** Real aurora spans roughly 100–300 km, which is too thin to read
-  from orbit at true scale. Geographic position is not altered.
+- **Height is to scale.** The aurora occupies its real altitude band of roughly 100–300 km, so from
+  far away it appears as a thin glowing band, as it does from space. (`AURORA_HEIGHT_EXAGGERATION`
+  in `src/scene/layers.ts` can raise it for a more dramatic look.)
 - **Aurora is dimmed on the sunlit side**, as in reality.
 - **Clouds are a static satellite-derived layer**, not today's weather. The source covers about
   ±58° latitude, so clouds fade out towards the poles.
@@ -168,7 +169,7 @@ src/
 **Aurora rendering.**
 1. The OVATION grid is uploaded as a 360×181 `R8` texture (longitude wraps 359° → 0°). The GPU's
    bilinear filtering turns it into a continuous field.
-2. A spherical shell is ray-marched between the exaggerated 100 km and 300 km altitudes, using
+2. A spherical shell is ray-marched between the 100 km and 300 km altitudes (true scale), using
    14–64 adaptive steps with per-pixel jitter.
 3. Each sample's emission is the forecast intensity × a procedural curtain pattern in geomagnetic
    coordinates × an altitude profile:

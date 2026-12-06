@@ -14,8 +14,8 @@ import { geographicToGeomagneticMatrix } from '../geo/coords';
 /** Real aurora altitude band, km. */
 export const AURORA_BASE_KM = 100;
 export const AURORA_TOP_KM = 300;
-/** Vertical exaggeration so curtains are readable from orbit (documented in README). */
-export const AURORA_HEIGHT_EXAGGERATION = 2.5;
+/** Vertical scale of the aurora shell. 1 = true altitude (was 2.5 before; documented in README). */
+export const AURORA_HEIGHT_EXAGGERATION = 1;
 const EARTH_RADIUS_KM = 6371;
 
 /** Latitude (deg) beyond which the bundled cloud map has no data; faded out smoothly. */
