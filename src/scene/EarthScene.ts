@@ -21,6 +21,8 @@ const RESET_DURATION_S = 1.6;
 /** A pointer press counts as a pick (not a drag) if it moves less than this and ends quickly. */
 const PICK_MAX_MOVE_PX = 6;
 const PICK_MAX_MS = 600;
+/** Aurora animation speed when the user prefers reduced motion. */
+const REDUCED_MOTION_SPEED = 0.2;
 
 export type SceneError = 'webgl-unavailable' | 'textures-failed' | 'context-lost';
 
@@ -98,6 +100,8 @@ export class EarthScene {
   private readonly marker = createLocationMarker();
   private pointerDown: { id: number; x: number; y: number; t: number } | null = null;
   private activePointers = 0;
+  private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private auroraTime = 0;
   private disposed = false;
   private fpsFrames = 0;
   private fpsTime = 0;
@@ -358,7 +362,8 @@ export class EarthScene {
     const intensity = au.uIntensity!.value as number;
     au.uIntensity!.value = approach(intensity, this.auroraTarget, dt / AURORA_FADE_S);
     au.uBlend!.value = Math.min(1, (au.uBlend!.value as number) + dt / DATA_CROSSFADE_S);
-    au.uTime!.value = t;
+    this.auroraTime += dt * (this.reducedMotion.matches ? REDUCED_MOTION_SPEED : 1);
+    au.uTime!.value = this.auroraTime;
     this.aurora.mesh.visible = this.aurora.hasData() && (au.uIntensity!.value as number) > 0.001;
 
     // Cloud fade (also fades cloud shadows / light occlusion on the surface).

@@ -81,17 +81,21 @@ void main() {
     float hemi = mlat >= 0.0 ? 0.0 : 1.0;
     float am = abs(mlat);
 
-    float slowT = uTime * 0.6;
-    // Large slow folds + smaller curls displace the arcs in latitude.
-    float warp = (fbm2(vec2(along * 0.040 + hemi * 31.0, slowT * 0.018)) - 0.5) * 7.0
-               + (valueNoise2(vec2(along * 0.16 + hemi * 7.0, slowT * 0.05)) - 0.5) * 1.6
-               + sin(along * 0.09 + slowT * 0.06 + hemi * 2.0) * 0.9;
+    // Motion is synthetic (illustrative), not observed: OVATION has no fine structure or motion.
+    float T = uTime;
+    // Large slow folds + smaller curls displace the arcs in latitude; folds evolve over minutes.
+    float warp = (fbm2(vec2(along * 0.040 + hemi * 31.0, T * 0.022)) - 0.5) * 7.0
+               + (valueNoise2(vec2(along * 0.16 + hemi * 7.0, T * 0.06)) - 0.5) * 1.6
+               + sin(along * 0.09 + T * 0.05 + hemi * 2.0) * 0.9
+               // Gentle ripples travelling along the arcs (~20 s period).
+               + sin(along * 0.55 - T * 0.32 + hemi * 4.0) * 0.22;
     const float ARC_FREQ = 0.42;                         // ~2.4 deg between candidate arcs
     float x = (am + warp) * ARC_FREQ;
     float cell = floor(x);
-    // Each arc is fragmentary: present only in some stretches along the oval.
+    // Each arc is fragmentary: present only in some stretches along the oval; arcs slowly
+    // grow, fade and re-form over a few minutes.
     float presence = smoothstep(0.52, 0.86,
-        valueNoise2(vec2(along * 0.035 + cell * 5.31 + hemi * 50.0, cell * 1.73 + slowT * 0.012)));
+        valueNoise2(vec2(along * 0.035 + cell * 5.31 + hemi * 50.0, cell * 1.73 + T * 0.02)));
     float structure = 0.0;
     if (presence > 0.002) {
       float fx = fract(x) - 0.5;
@@ -101,10 +105,14 @@ void main() {
       // Partial energy normalisation keeps distant arcs readable instead of fading out.
       float sheet = exp(-(fx * fx) / (2.0 * sigma * sigma)) * sqrt(0.045 / sigma);
       float arcStrength = presence * mix(0.35, 1.0, hash11(cell * 7.13 + hemi * 101.0));
-      float rays = valueNoise1(along * 1.9 + slowT * 0.10 + cell * 13.7);
+      // Ray structure drifts along each arc, direction and speed varying per arc.
+      float rayDir = hash11(cell * 3.71 + hemi * 17.0) - 0.5;
+      float rays = valueNoise1(along * 1.9 + T * (0.35 * sign(rayDir) + rayDir * 0.5) + cell * 13.7);
       rays = 0.30 + 1.0 * rays * rays;
-      float flicker = 0.88 + 0.12 * sin(slowT * 1.3 + along * 0.6 + cell * 2.1);
-      structure = sheet * arcStrength * rays * flicker;
+      // Soft brightening waves travelling along the arc, plus a faint shimmer.
+      float surge = 0.94 + 0.20 * sin(along * 0.14 - T * 0.28 + cell * 1.7);
+      float flicker = 0.92 + 0.08 * sin(T * 0.9 + along * 0.6 + cell * 2.1);
+      structure = sheet * arcStrength * rays * surge * flicker;
     }
 
     float dens = I * (0.14 * I + structure * 3.2);
