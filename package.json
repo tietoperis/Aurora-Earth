@@ -6,7 +6,7 @@
   "description": "Photorealistic 3D Earth with real-time day/night lighting and NOAA OVATION aurora forecast.",
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=24"
+    "node": "26.x"
   },
   "scripts": {
     "dev": "vite",

@@ -108,7 +108,8 @@ Both endpoints send `Access-Control-Allow-Origin: *`, so the browser fetches the
     whole payload.
   - Kp: the newest row with a valid timestamp and 0 ≤ Kp ≤ 9 is used. Both the current and the
     legacy array formats are accepted.
-- **Refresh:** every 5 minutes, separate from the render loop.
+- **Refresh:** every 5 minutes, separate from the render loop; every 15 minutes after 20 minutes
+  without user interaction.
   - Backs off 30 s → 1 min → 2 min → 4 min on failure.
   - Pauses while the tab is hidden and refreshes on return or when the browser comes back online.
 - **NOAA unavailable:**
@@ -169,7 +170,8 @@ src/
   Check them with `npm run audit:prod` (high/critical in runtime deps fail) and `npm audit`.
 - **Docker:**
   - The multi-stage build ships only `dist/` and the nginx config.
-  - The runtime image is `nginxinc/nginx-unprivileged:1.30-alpine`, running as uid 101.
+  - The runtime image is `nginxinc/nginx-unprivileged:1.30-alpine` (pinned by digest),
+    running as uid 101.
   - Compose runs it with a read-only root filesystem, a `tmpfs` `/tmp`, all capabilities dropped
     and `no-new-privileges`.
   - The Docker socket is never mounted.
@@ -186,29 +188,52 @@ src/
   validation.
 - **No source maps** in production builds.
 
-A threat analysis is planned before any public deployment.
+See [THREAT_MODEL.md](THREAT_MODEL.md) for the threat analysis and the pre-launch checklist.
 
 ---
 
-## Deployment to Vercel (future, not yet done)
+## Deployment to Vercel
 
 The app is a plain Vite static site, so Vercel's native build works without containers.
-`vercel.json` sets:
+
+**`vercel.json` sets:**
+- install command: `npm ci`
 - build command: `npm run check && npm run build`
 - output directory: `dist/`
-- the same security headers, plus HSTS
+- the same security headers as nginx, plus HSTS
+- cache rules
 
-Steps, once a public deployment is approved:
+`package.json` pins `engines.node` to `26.x`, matching the Docker images.
 
-1. Import the Git repository in Vercel (framework preset: Vite) or use the Vercel CLI.
-2. No environment variables are needed.
-3. Check the deployed headers (for example at `https://<project>.vercel.app`) and test that
-   the NOAA fetch works under the CSP.
+**Before the first public deploy,** complete the actions in [THREAT_MODEL.md](THREAT_MODEL.md):
+- 2FA on GitHub and Vercel
+- branch protection on `main`
+- preview deployment protection
+- spend alerts
+
+**Steps:**
+
+1. Push the repository to GitHub (private is fine). CI (`.github/workflows/ci.yml`) runs
+   type-check, tests, build, `npm audit` and a Docker smoke test.
+2. In Vercel, use **Add New → Project → Import** on the repository. The framework preset is
+   detected as Vite. No environment variables are needed.
+3. Let Vercel create a **preview** deployment first, then check it:
+   ```bash
+   curl -sI https://<preview-url>/ | grep -iE 'content-security|strict-transport|x-frame|referrer|permissions'
+   ```
+   Open the page and check that NOAA data loads and the console has no CSP errors.
+4. Promote to production (or merge to `main`).
 
 **Docker on Vercel:** `docker-compose.yml` is for local use only and is not deployed by Vercel. A
 container-based deployment would need Vercel's own container offering and configuration; check
 Vercel's current documentation before choosing that route. The native static build above is the
 recommended path.
+
+**Dependency hygiene:**
+- Dependabot (`.github/dependabot.yml`) proposes weekly npm updates and monthly updates for GitHub
+  Actions and the Docker base images.
+- The base images are pinned by digest.
+- The CI actions are pinned by commit SHA.
 
 ---
 

@@ -466,3 +466,13 @@ body,
     animation: none;
   }
 }
+
+.panel__credits {
+  margin-top: 10px;
+  padding-top: 10px;
+}
+
+.panel__credits strong {
+  font-weight: 600;
+  color: var(--text-dim);
+}

@@ -8,18 +8,17 @@
 #
 # No secrets are needed or accepted at build time.
 
-ARG NODE_IMAGE=node:26-alpine
-ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.30-alpine
+# Base images are pinned by digest (multi-arch index); Dependabot proposes updates.
 
 # ---------- deps ----------
-FROM ${NODE_IMAGE} AS deps
+FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS deps
 WORKDIR /app
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit
 
 # ---------- dev ----------
-FROM ${NODE_IMAGE} AS dev
+FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS dev
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false
 WORKDIR /app
 # node_modules is a named volume in compose; pre-create it so the volume is owned by `node`.
@@ -36,7 +35,7 @@ COPY . .
 RUN npm run check && npm run build
 
 # ---------- runtime ----------
-FROM ${NGINX_IMAGE} AS runtime
+FROM nginxinc/nginx-unprivileged:1.30-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03 AS runtime
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html

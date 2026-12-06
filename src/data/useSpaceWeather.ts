@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { KP_URL, OVATION_URL, REFRESH_INTERVAL_MS } from './endpoints';
+import { IDLE_AFTER_MS, IDLE_REFRESH_INTERVAL_MS, KP_URL, OVATION_URL, REFRESH_INTERVAL_MS } from './endpoints';
 import { fetchJson } from './http';
 import { validateOvation, type OvationSnapshot } from './ovation';
 import { validateKp, type KpReading } from './kp';
@@ -54,6 +54,9 @@ export function useSpaceWeather(): SpaceWeatherState {
     let inFlight: AbortController | null = null;
     let nextDueAt = 0;
     let failures = 0;
+    let lastInteraction = Date.now();
+    let lastAttemptAt = 0;
+    const isIdle = () => Date.now() - lastInteraction > IDLE_AFTER_MS;
 
     const schedule = (delay: number) => {
       if (disposed) return;
@@ -71,6 +74,7 @@ export function useSpaceWeather(): SpaceWeatherState {
       }
       const controller = new AbortController();
       inFlight = controller;
+      lastAttemptAt = Date.now();
 
       const [ovationResult, kpResult] = await Promise.allSettled([
         fetchJson(OVATION_URL, controller.signal).then((raw) => validateOvation(raw)),
@@ -106,10 +110,10 @@ export function useSpaceWeather(): SpaceWeatherState {
         };
       });
 
+      // Poll less often when nobody has touched the page for a while (saves mobile data).
+      const base = isIdle() ? IDLE_REFRESH_INTERVAL_MS : REFRESH_INTERVAL_MS;
       const delay =
-        failures === 0
-          ? REFRESH_INTERVAL_MS
-          : (BACKOFF_MS[Math.min(failures - 1, BACKOFF_MS.length - 1)] ?? REFRESH_INTERVAL_MS);
+        failures === 0 ? base : (BACKOFF_MS[Math.min(failures - 1, BACKOFF_MS.length - 1)] ?? base);
       schedule(delay);
     };
 
@@ -117,9 +121,17 @@ export function useSpaceWeather(): SpaceWeatherState {
       if (document.visibilityState === 'visible' && Date.now() >= nextDueAt) void refresh();
     };
     const onOnline = () => void refresh();
+    const onInteraction = () => {
+      const wasIdle = isIdle();
+      lastInteraction = Date.now();
+      // Coming back from idle: catch up if the normal interval has already passed.
+      if (wasIdle && Date.now() - lastAttemptAt >= REFRESH_INTERVAL_MS) void refresh();
+    };
+    const interactionEvents = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
 
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('online', onOnline);
+    for (const ev of interactionEvents) window.addEventListener(ev, onInteraction, { passive: true });
     void refresh();
 
     return () => {
@@ -128,6 +140,7 @@ export function useSpaceWeather(): SpaceWeatherState {
       inFlight?.abort();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('online', onOnline);
+      for (const ev of interactionEvents) window.removeEventListener(ev, onInteraction);
     };
   }, []);
 

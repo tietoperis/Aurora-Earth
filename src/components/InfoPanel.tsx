@@ -107,6 +107,14 @@ export function InfoPanel({ ovation, kp, forecastStale }: Props) {
         Curtain shapes and motion are illustrative, not observed. Height is exaggerated ×2.5. Clouds are a
         static satellite-derived layer, not current weather.
       </p>
+      <p className="panel__note panel__credits">
+        <strong>Data:</strong> NOAA Space Weather Prediction Center (OVATION, Kp).{' '}
+        <strong>Imagery:</strong> NASA Earth Observatory (Blue Marble, Black Marble), NASA SVS / NOAA CPC
+        (clouds).{' '}
+        <strong>Privacy:</strong> no cookies or tracking. Your browser loads data directly from NOAA
+        (services.swpc.noaa.gov), which sees your IP address; the latest forecast is kept only in this
+        browser&rsquo;s local storage.
+      </p>
       </div>
     </aside>
   );
