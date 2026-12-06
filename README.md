@@ -64,6 +64,7 @@ Stop everything with `docker compose down`. To also drop the dependency volume, 
 | Atmosphere | Analytic limb-scattering shader | — |
 | Aurora location & intensity | NOAA SWPC OVATION forecast | Every ~5 min |
 | Aurora curtain shapes & motion | Procedural (GLSL) | **Synthetic** |
+| Your location: chance of aurora | OVATION value at your 1° grid cell + locally computed Sun elevation | Every ~5 min |
 | Sun | Disc at its real direction and angular size (~0.53°), faint glare | Real time |
 | Stars | Procedural random field | Decorative |
 
@@ -135,6 +136,11 @@ Both endpoints send `Access-Control-Allow-Origin: *`, so the browser fetches the
   addresses.
 - **Browser storage:** the last valid forecast is kept in `localStorage` in the visitor's own
   browser.
+- **Location (opt-in):** the browser's position is requested only when the visitor presses
+  "Use my location" (or they click a spot on the globe instead). It is rounded to the 1° forecast
+  grid at once, kept only in memory for the page session, and never stored or sent anywhere: the
+  aurora % and day/night state are computed in the browser. `Permissions-Policy` allows
+  `geolocation=(self)` only.
 
 The in-app note under the info panel states the same.
 

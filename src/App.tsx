@@ -6,9 +6,11 @@ import { InfoPanel } from './components/InfoPanel';
 import { ControlBar } from './components/ControlBar';
 import { isForecastStale, useSpaceWeather } from './data/useSpaceWeather';
 import { useNow } from './useNow';
+import { useViewerLocation } from './useViewerLocation';
 
 export function App() {
   const weather = useSpaceWeather();
+  const viewer = useViewerLocation();
   const [autoRotate, setAutoRotate] = useState(true);
   const [auroraVisible, setAuroraVisible] = useState(true);
   const [cloudsVisible, setCloudsVisible] = useState(true);
@@ -25,6 +27,8 @@ export function App() {
         auroraVisible={auroraVisible}
         cloudsVisible={cloudsVisible}
         resetToken={resetToken}
+        marker={viewer.location}
+        onPick={viewer.pick}
       />
       <div className="vignette" aria-hidden="true" />
       <TopBar
@@ -33,7 +37,7 @@ export function App() {
         fromCache={weather.ovationSource === 'cache'}
         forecastStale={stale}
       />
-      <InfoPanel ovation={weather.ovation} kp={weather.kp} forecastStale={stale} />
+      <InfoPanel ovation={weather.ovation} kp={weather.kp} forecastStale={stale} viewer={viewer} />
       <ControlBar
         autoRotate={autoRotate}
         auroraVisible={auroraVisible}

@@ -69,3 +69,25 @@ export function subsolarPoint(date: Date): SubsolarPoint {
   const lon = wrapLongitude(-(utcMinutes - 720 + equationOfTime) / 4);
   return { lat: declination, lon };
 }
+
+/** Geometric solar elevation (deg above the horizon, no refraction) at a place and instant. */
+export function solarElevation(date: Date, latDeg: number, lonDeg: number): number {
+  const s = subsolarPoint(date);
+  const lat = latDeg * DEG;
+  const dec = s.lat * DEG;
+  const dLon = (lonDeg - s.lon) * DEG;
+  const cosZenith = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(dLon);
+  return Math.asin(Math.min(1, Math.max(-1, cosZenith))) / DEG;
+}
+
+export type SkyState = 'daylight' | 'twilight' | 'dark';
+
+/**
+ * Daylight: Sun above the horizon (upper limb, incl. refraction ≈ -0.833 deg).
+ * Twilight: Sun 0.833–12 deg below — only bright aurora shows. Dark: Sun more than 12 deg below.
+ */
+export function skyState(sunElevationDeg: number): SkyState {
+  if (sunElevationDeg > -0.833) return 'daylight';
+  if (sunElevationDeg > -12) return 'twilight';
+  return 'dark';
+}

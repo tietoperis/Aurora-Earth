@@ -5,9 +5,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { subsolarPoint } from '../astro/sun';
-import { latLonToVector } from '../geo/coords';
+import { latLonToVector, vectorToLatLon } from '../geo/coords';
 import { AuroraPass } from './AuroraPass';
-import { createAtmosphere, createAurora, createClouds, createEarth, createStars, createSun, type EarthTextures } from './layers';
+import { createAtmosphere, createAurora, createClouds, createEarth, createLocationMarker, createStars, createSun, type EarthTextures } from './layers';
 
 /** Initial view: Europe and the North Atlantic. */
 const HOME_LAT = 52;
@@ -18,12 +18,17 @@ const AURORA_FADE_S = 0.6;
 const CLOUD_FADE_S = 0.6;
 const DATA_CROSSFADE_S = 4;
 const RESET_DURATION_S = 1.6;
+/** A pointer press counts as a pick (not a drag) if it moves less than this and ends quickly. */
+const PICK_MAX_MOVE_PX = 6;
+const PICK_MAX_MS = 600;
 
 export type SceneError = 'webgl-unavailable' | 'textures-failed' | 'context-lost';
 
 export interface SceneCallbacks {
   onReady?: () => void;
   onError?: (error: SceneError) => void;
+  /** A click/tap (not a drag) on the globe, in geographic degrees. */
+  onPick?: (lat: number, lon: number) => void;
 }
 
 type TextureRes = '2k' | '4k' | '8k';
@@ -90,6 +95,9 @@ export class EarthScene {
   private cloudsLevel = 1;
   private lastSunUpdate = -Infinity;
   private reset: { from: THREE.Vector3; to: THREE.Vector3; t: number } | null = null;
+  private readonly marker = createLocationMarker();
+  private pointerDown: { id: number; x: number; y: number; t: number } | null = null;
+  private activePointers = 0;
   private disposed = false;
   private fpsFrames = 0;
   private fpsTime = 0;
@@ -113,6 +121,9 @@ export class EarthScene {
     container.appendChild(this.renderer.domElement);
 
     this.renderer.domElement.addEventListener('webglcontextlost', this.onContextLost);
+    this.renderer.domElement.addEventListener('pointerdown', this.onPointerDown);
+    this.renderer.domElement.addEventListener('pointerup', this.onPointerUp);
+    this.renderer.domElement.addEventListener('pointercancel', this.onPointerCancel);
 
     const { width, height } = this.size();
     this.camera = new THREE.PerspectiveCamera(32, width / height, 0.01, 500);
@@ -132,7 +143,7 @@ export class EarthScene {
       this.reset = null;
     });
 
-    this.scene.add(this.stars.points, this.sun.mesh, this.atmosphere.mesh);
+    this.scene.add(this.stars.points, this.sun.mesh, this.atmosphere.mesh, this.marker);
 
     const rt = new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, rt);
@@ -167,6 +178,19 @@ export class EarthScene {
     this.cloudsTarget = visible ? 1 : 0;
   }
 
+  /** Show the viewer-location marker at a geographic position, or hide it (null). */
+  setMarker(location: { lat: number; lon: number } | null): void {
+    if (!location) {
+      this.marker.visible = false;
+      return;
+    }
+    const [x, y, z] = latLonToVector(location.lat, location.lon);
+    const n = new THREE.Vector3(x, y, z);
+    this.marker.position.copy(n).multiplyScalar(1.012); // just above the cloud shell
+    this.marker.lookAt(n.multiplyScalar(2));
+    this.marker.visible = true;
+  }
+
   setAutoRotate(enabled: boolean): void {
     this.controls.autoRotate = enabled;
   }
@@ -181,6 +205,9 @@ export class EarthScene {
     this.renderer.setAnimationLoop(null);
     this.resizeObserver.disconnect();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost);
+    this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown);
+    this.renderer.domElement.removeEventListener('pointerup', this.onPointerUp);
+    this.renderer.domElement.removeEventListener('pointercancel', this.onPointerCancel);
     this.controls.dispose();
     this.scene.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
@@ -382,6 +409,47 @@ export class EarthScene {
       this.slowSeconds = 0;
       this.resize();
     }
+  }
+
+  // ---------- picking ----------
+
+  private onPointerDown = (e: PointerEvent): void => {
+    this.activePointers++;
+    // A second finger means pinch/rotate, never a pick.
+    this.pointerDown =
+      this.activePointers === 1 && e.isPrimary && e.button === 0
+        ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }
+        : null;
+  };
+
+  private onPointerCancel = (): void => {
+    this.activePointers = Math.max(0, this.activePointers - 1);
+    this.pointerDown = null;
+  };
+
+  private onPointerUp = (e: PointerEvent): void => {
+    this.activePointers = Math.max(0, this.activePointers - 1);
+    const down = this.pointerDown;
+    this.pointerDown = null;
+    if (!down || down.id !== e.pointerId || !this.callbacks.onPick) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+    if (moved > PICK_MAX_MOVE_PX || performance.now() - down.t > PICK_MAX_MS) return;
+    const hit = this.pickGlobe(e.clientX, e.clientY);
+    if (hit) this.callbacks.onPick(hit.lat, hit.lon);
+  };
+
+  /** Geographic position under a screen point, or null if the ray misses the globe. */
+  private pickGlobe(clientX: number, clientY: number): { lat: number; lon: number } | null {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    const ndc = new THREE.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(ndc, this.camera);
+    const point = raycaster.ray.intersectSphere(new THREE.Sphere(new THREE.Vector3(), 1), new THREE.Vector3());
+    return point ? vectorToLatLon([point.x, point.y, point.z]) : null;
   }
 
   private onContextLost = (event: Event): void => {

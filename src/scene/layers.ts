@@ -114,6 +114,27 @@ export function createSun(sunDir: THREE.Vector3) {
   return { mesh, material };
 }
 
+/** Viewer-location marker: a thin ring with a centre dot, lying flat on the globe. */
+export function createLocationMarker(): THREE.Group {
+  const material = new THREE.MeshBasicMaterial({
+    color: 0xf2f6ff,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.0105, 0.0135, 48), material);
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.0035, 24), material);
+  const group = new THREE.Group();
+  group.add(ring, dot);
+  group.name = 'location-marker';
+  group.renderOrder = 3;
+  ring.renderOrder = 3;
+  dot.renderOrder = 3;
+  group.visible = false;
+  return group;
+}
+
 function createFieldTexture(): THREE.DataTexture {
   const data = new Uint8Array(GRID_WIDTH * GRID_HEIGHT);
   const tex = new THREE.DataTexture(data, GRID_WIDTH, GRID_HEIGHT, THREE.RedFormat, THREE.UnsignedByteType);

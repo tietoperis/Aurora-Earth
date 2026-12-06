@@ -7,6 +7,8 @@ interface Props {
   auroraVisible: boolean;
   cloudsVisible: boolean;
   resetToken: number;
+  marker: { lat: number; lon: number } | null;
+  onPick: (lat: number, lon: number) => void;
 }
 
 const ERROR_TEXT: Record<SceneError, string> = {
@@ -15,9 +17,13 @@ const ERROR_TEXT: Record<SceneError, string> = {
   'context-lost': 'The graphics context was lost. Please reload the page.',
 };
 
-export function EarthView({ grid, autoRotate, auroraVisible, cloudsVisible, resetToken }: Props) {
+export function EarthView({ grid, autoRotate, auroraVisible, cloudsVisible, resetToken, marker, onPick }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<EarthScene | null>(null);
+  const onPickRef = useRef(onPick);
+  useEffect(() => {
+    onPickRef.current = onPick;
+  }, [onPick]);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<SceneError | null>(() => (isWebGL2Available() ? null : 'webgl-unavailable'));
 
@@ -29,6 +35,7 @@ export function EarthView({ grid, autoRotate, auroraVisible, cloudsVisible, rese
       scene = new EarthScene(container, {
         onReady: () => setReady(true),
         onError: (e) => setError(e),
+        onPick: (lat, lon) => onPickRef.current(lat, lon),
       });
     } catch {
       setError('webgl-unavailable');
@@ -50,6 +57,13 @@ export function EarthView({ grid, autoRotate, auroraVisible, cloudsVisible, rese
   useEffect(() => sceneRef.current?.setAutoRotate(autoRotate), [autoRotate]);
   useEffect(() => sceneRef.current?.setAuroraVisible(auroraVisible), [auroraVisible]);
   useEffect(() => sceneRef.current?.setCloudsVisible(cloudsVisible), [cloudsVisible]);
+  const markerLat = marker?.lat;
+  const markerLon = marker?.lon;
+  useEffect(() => {
+    sceneRef.current?.setMarker(
+      markerLat !== undefined && markerLon !== undefined ? { lat: markerLat, lon: markerLon } : null,
+    );
+  }, [markerLat, markerLon]);
   useEffect(() => {
     if (resetToken > 0) sceneRef.current?.resetCamera();
   }, [resetToken]);
