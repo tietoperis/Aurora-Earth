@@ -24,15 +24,15 @@ void main() {
   float sunElev = dot(nrm, uSunDir);
   float lit = smoothstep(-0.30, 0.20, sunElev);
   float mu = dot(rd, uSunDir);
-  float phase = 0.75 * (1.0 + mu * mu) + 0.9 * pow(max(mu, 0.0), 10.0);
+  float phase = 0.75 * (1.0 + mu * mu) + 0.2 * pow(max(mu, 0.0), 8.0);
 
   vec3 rayleigh = vec3(0.26, 0.50, 1.0);
-  vec3 sunset = vec3(1.0, 0.42, 0.18);
+  vec3 sunset = vec3(0.85, 0.50, 0.32);
   vec3 col = mix(sunset, rayleigh, smoothstep(-0.12, 0.30, sunElev));
-  vec3 glow = col * lit * phase * (1.0 - exp(-depth * 1.6)) * 1.25;
+  vec3 glow = col * lit * phase * (1.0 - exp(-depth * 1.6)) * 0.62;
 
   // Very faint night-side airglow so the dark limb is still perceptible.
-  glow += vec3(0.05, 0.12, 0.10) * 0.12 * density * (1.0 - lit);
+  glow += vec3(0.05, 0.12, 0.10) * 0.06 * density * (1.0 - lit);
 
   gl_FragColor = vec4(glow, 1.0);
   #include <tonemapping_fragment>

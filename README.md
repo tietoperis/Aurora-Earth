@@ -64,6 +64,7 @@ Stop everything with `docker compose down`. To also drop the dependency volume, 
 | Atmosphere | Analytic limb-scattering shader | — |
 | Aurora location & intensity | NOAA SWPC OVATION forecast | Every ~5 min |
 | Aurora curtain shapes & motion | Procedural (GLSL) | **Synthetic** |
+| Sun | Disc at its real direction and angular size (~0.53°), faint glare | Real time |
 | Stars | Procedural random field | Decorative |
 
 ### Honesty notes (also shown in the UI)
@@ -147,7 +148,7 @@ src/
   geo/coords.ts           Earth-fixed frame convention, lat/lon <-> vector, geomagnetic rotation
   data/                   Endpoints, fetch wrapper, validators, localStorage cache, polling hook
   scene/EarthScene.ts     Renderer, camera, OrbitControls, post-processing, frame loop
-  scene/layers.ts         Earth, clouds, atmosphere, aurora shell, stars (created once)
+  scene/layers.ts         Earth, clouds, atmosphere, aurora shell, sun, stars (created once)
   scene/AuroraPass.ts     Half-resolution aurora ray-march pass, composited additively
   shaders/*.glsl          Earth day/night, clouds, atmosphere, aurora ray-march, shared noise
   components/             TopBar, InfoPanel, ControlBar, EarthView (React UI)

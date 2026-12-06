@@ -7,6 +7,7 @@ import cloudsFrag from '../shaders/clouds.frag.glsl?raw';
 import atmosphereFrag from '../shaders/atmosphere.frag.glsl?raw';
 import auroraFrag from '../shaders/aurora.frag.glsl?raw';
 import { starsFragment, starsVertex } from '../shaders/stars.glsl';
+import { sunFragment, sunVertex } from '../shaders/sun.glsl';
 import { GRID_HEIGHT, GRID_WIDTH } from '../data/ovation';
 import { geographicToGeomagneticMatrix } from '../geo/coords';
 
@@ -75,7 +76,7 @@ export function createAtmosphere(sunDir: THREE.Vector3) {
     fragmentShader: frag(atmosphereFrag),
     uniforms: {
       uSunDir: { value: sunDir },
-      uScaleHeight: { value: 0.0095 },
+      uScaleHeight: { value: 0.0072 },
       uOuterRadius: { value: outer },
     },
     side: THREE.BackSide,
@@ -86,6 +87,30 @@ export function createAtmosphere(sunDir: THREE.Vector3) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'atmosphere';
   mesh.renderOrder = 2;
+  return { mesh, material };
+}
+
+/** The Sun in the background, at its real direction and angular size (with a faint glare). */
+export function createSun(sunDir: THREE.Vector3) {
+  const dist = 100; // inside the star sphere (120) and the camera far plane
+  const geometry = new THREE.PlaneGeometry(2, 2);
+  const material = new THREE.ShaderMaterial({
+    vertexShader: sunVertex,
+    fragmentShader: sunFragment,
+    uniforms: {
+      uSunDir: { value: sunDir },
+      uDist: { value: dist },
+      uSize: { value: dist * 0.3 }, // quad half-size: glare reaches ~17 deg
+    },
+    transparent: true,
+    depthTest: false, // Earth occlusion is analytic in the shader
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = 'sun';
+  mesh.frustumCulled = false; // vertices are placed in the shader
+  mesh.renderOrder = 0;
   return { mesh, material };
 }
 

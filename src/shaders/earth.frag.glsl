@@ -56,11 +56,11 @@ void main() {
   color += albedo * vec3(0.010, 0.012, 0.020);
 
   // Surface haze: Rayleigh-blue towards the limb on the lit side.
-  float rim = pow(1.0 - max(dot(n, v), 0.0), 2.4);
+  float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0);
   float hazeLit = smoothstep(-0.2, 0.35, NdotL);
-  vec3 haze = mix(vec3(0.9, 0.45, 0.25), vec3(0.30, 0.55, 1.0), smoothstep(-0.05, 0.3, NdotL));
-  color = mix(color, haze * hazeLit * 0.9, rim * 0.65 * hazeLit);
-  color += vec3(0.25, 0.45, 1.0) * 0.06 * hazeLit * (1.0 - rim);
+  vec3 haze = mix(vec3(0.75, 0.50, 0.35), vec3(0.32, 0.52, 0.90), smoothstep(-0.05, 0.3, NdotL));
+  color = mix(color, haze * hazeLit * 0.7, rim * 0.38 * hazeLit);
+  color += vec3(0.25, 0.45, 1.0) * 0.04 * hazeLit * (1.0 - rim);
 
   gl_FragColor = vec4(color, 1.0);
   #include <tonemapping_fragment>

@@ -7,7 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { subsolarPoint } from '../astro/sun';
 import { latLonToVector } from '../geo/coords';
 import { AuroraPass } from './AuroraPass';
-import { createAtmosphere, createAurora, createClouds, createEarth, createStars, type EarthTextures } from './layers';
+import { createAtmosphere, createAurora, createClouds, createEarth, createStars, createSun, type EarthTextures } from './layers';
 
 /** Initial view: Europe and the North Atlantic. */
 const HOME_LAT = 52;
@@ -81,6 +81,7 @@ export class EarthScene {
   private readonly stars = createStars();
   private readonly aurora = createAurora(this.sunDir);
   private readonly atmosphere = createAtmosphere(this.sunDir);
+  private readonly sun = createSun(this.sunDir);
   private earth: ReturnType<typeof createEarth> | null = null;
   private clouds: ReturnType<typeof createClouds> | null = null;
 
@@ -131,7 +132,7 @@ export class EarthScene {
       this.reset = null;
     });
 
-    this.scene.add(this.stars.points, this.atmosphere.mesh);
+    this.scene.add(this.stars.points, this.sun.mesh, this.atmosphere.mesh);
 
     const rt = new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, rt);
@@ -139,7 +140,7 @@ export class EarthScene {
     // Aurora is ray-marched at half resolution in its own pass, then added on top.
     this.auroraPass = new AuroraPass(this.aurora.mesh, this.camera, 0.5);
     this.composer.addPass(this.auroraPass);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(width, height), 0.55, 0.55, 0.62);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(width, height), 0.32, 0.45, 0.72);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
 
