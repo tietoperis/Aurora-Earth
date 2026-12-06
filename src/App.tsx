@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { EarthView } from './components/EarthView';
 import { TopBar } from './components/TopBar';
 import { InfoPanel } from './components/InfoPanel';
@@ -42,6 +43,7 @@ export function App() {
         onClouds={setCloudsVisible}
         onReset={onReset}
       />
+      <Analytics />
     </div>
   );
 }
