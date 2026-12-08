@@ -143,7 +143,7 @@ Both endpoints send `Access-Control-Allow-Origin: *`, so the browser fetches the
   aurora % and day/night state are computed in the browser. `Permissions-Policy` allows
   `geolocation=(self)` only.
 
-The in-app note under the info panel states the same.
+The in-app "Data & privacy" section of the forecast panel states the same.
 
 ---
 
@@ -276,6 +276,8 @@ recommended path.
   - NASA imagery is public domain; credit is requested.
 - **Space weather data:** NOAA Space Weather Prediction Center (SWPC), OVATION Prime model and
   planetary K-index.
+- **Typeface:** Overpass (Delve Fonts / Red Hat), SIL Open Font License 1.1, self-hosted from
+  `src/assets/fonts/` (no third-party font requests).
 - **Geomagnetic dipole pole:** IGRF-14 (approx. 80.8° N, 72.7° W, epoch 2025). Used only to orient
   the synthetic curtain structure.
 

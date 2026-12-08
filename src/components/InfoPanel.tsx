@@ -4,228 +4,332 @@ import { ovationValueAt, type GridLocation } from '../geo/location';
 import type { LocateError } from '../useViewerLocation';
 import type { OvationSnapshot } from '../data/ovation';
 import type { KpReading } from '../data/kp';
-import { formatLat, formatLon, formatRelative, formatUtc } from '../format';
+import { formatLat, formatLocalTime, formatLon, formatRelative, formatUtc } from '../format';
 import { useNow } from '../useNow';
+import { usePointerVerb } from '../usePointerVerb';
+import { Icon } from './Icon';
 
 interface Props {
   ovation: OvationSnapshot | null;
   kp: KpReading | null;
   forecastStale: boolean;
+  lastSuccess: Date | null;
+  fromCache: boolean;
   viewer: {
     location: GridLocation | null;
     locating: boolean;
     error: LocateError | null;
     locate: () => void;
     clear: () => void;
+    restoreDevice: () => void;
+    canRestoreDevice: boolean;
   };
 }
 
-function Row({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+/** One fact per row: label left, value right on a shared tabular column. */
+function Row({ label, children, note }: { label: string; children: ReactNode; note?: string }) {
   return (
-    <div className="info-row">
-      <dt title={hint}>{label}</dt>
+    <div className="row">
+      <dt>
+        {label}
+        {note && <span className="row__note">{note}</span>}
+      </dt>
       <dd>{children}</dd>
     </div>
   );
 }
 
-const Unavailable = () => <span className="muted">Unavailable</span>;
+/** Drawn separator dot (the face's U+00B7 sits off-centre); a space keeps the text readable when copied. */
+const Sep = () => (
+  <>
+    {' '}
+    <span className="sep" aria-hidden="true" />{' '}
+  </>
+);
+
+const Unavailable = () => <span className="dim">Unavailable</span>;
 
 const LOCATE_ERROR_TEXT: Record<LocateError, string> = {
-  denied: 'Location permission was not given. You can click the globe to choose a place instead.',
-  unavailable: 'Your location could not be determined. You can click the globe to choose a place instead.',
-  unsupported: 'This browser cannot share its location. You can click the globe to choose a place instead.',
+  denied: 'Location permission was not given.',
+  unavailable: 'Your location could not be determined.',
+  unsupported: 'This browser cannot share its location.',
 };
 
 const SKY_TEXT: Record<SkyState, string> = {
-  dark: 'Dark',
+  dark: 'Dark sky',
   twilight: 'Twilight',
   daylight: 'Daylight',
 };
 
-const gridDeg = (v: number, pos: string, neg: string) => `${Math.abs(v)}° ${v >= 0 ? pos : neg}`;
+type Level = 'unlikely' | 'low' | 'possible' | 'likely';
 
-function LocationSection({ viewer, ovation, forecastStale, now }: {
-  viewer: Props['viewer'];
-  ovation: OvationSnapshot | null;
-  forecastStale: boolean;
-  now: Date;
-}) {
-  const { location, locating, error, locate, clear } = viewer;
-  if (!location) {
-    return (
-      <section aria-label="Aurora at your location">
-        <h2 className="panel__heading">Your location</h2>
-        <p className="loc__hint">See NOAA&rsquo;s current aurora forecast for a place.</p>
-        <div className="loc__actions">
-          <button type="button" className="loc-button" onClick={locate} disabled={locating}>
-            {locating ? 'Locating…' : 'Use my location'}
-          </button>
-          <span className="muted">or click the globe</span>
-        </div>
-        {error && (
-          <p className="loc__error" role="status">
-            {LOCATE_ERROR_TEXT[error]}
-          </p>
-        )}
-      </section>
-    );
-  }
-
-  const value = ovation ? ovationValueAt(ovation.grid, location) : null;
-  const elevation = solarElevation(now, location.lat, location.lon);
-  const sky = skyState(elevation);
-  return (
-    <section aria-label="Aurora at your location">
-      <h2 className="panel__heading">Your location</h2>
-      <dl>
-        <Row label="Place" hint="Rounded to the 1° forecast grid">
-          <span className="mono">
-            {gridDeg(location.lat, 'N', 'S')}, {gridDeg(location.lon, 'E', 'W')}
-          </span>{' '}
-          <span className="muted">({location.source === 'device' ? 'your device' : 'picked'})</span>
-        </Row>
-        <Row label="Chance of visible aurora" hint="NOAA OVATION forecast probability for this 1° grid cell">
-          {value !== null && ovation ? (
-            <span className={forecastStale ? 'warn-text' : undefined}>
-              <span className="mono loc__value">{value}%</span>{' '}
-              <span className="muted">at {formatUtc(ovation.forecastTime).slice(11)}</span>
-            </span>
-          ) : (
-            <Unavailable />
-          )}
-        </Row>
-        <Row label="Sky now" hint="From the Sun's position at this place (computed locally)">
-          <span>
-            {SKY_TEXT[sky]} <span className="muted mono">· Sun {elevation >= 0 ? '+' : '−'}{Math.abs(elevation).toFixed(0)}°</span>
-          </span>
-        </Row>
-      </dl>
-      <p className="loc__hint">
-        {sky === 'daylight'
-          ? 'Aurora cannot be seen in daylight. '
-          : sky === 'twilight'
-            ? 'Only bright aurora shows in twilight. '
-            : ''}
-        The forecast covers roughly the next hour; seeing aurora also needs a clear sky.
-      </p>
-      <div className="loc__actions">
-        <button type="button" className="loc-button loc-button--quiet" onClick={clear}>
-          Clear location
-        </button>
-        <span className="muted">or click the globe to move it</span>
-      </div>
-    </section>
-  );
+/** Plain-word reading of an OVATION probability. Thresholds are a reading aid, not NOAA categories. */
+function chanceLevel(p: number): Level {
+  if (p >= 50) return 'likely';
+  if (p >= 20) return 'possible';
+  if (p >= 5) return 'low';
+  return 'unlikely';
 }
+
+const LEVEL_TEXT: Record<Level, string> = {
+  unlikely: 'Unlikely',
+  low: 'Low chance',
+  possible: 'Possible',
+  likely: 'Likely',
+};
 
 function kpLabel(kp: number): string {
   if (kp >= 5) return `G${Math.min(5, Math.floor(kp) - 4)} storm`;
-  if (kp >= 4) return 'active';
-  if (kp >= 3) return 'unsettled';
-  return 'quiet';
+  if (kp >= 4) return 'Active';
+  if (kp >= 3) return 'Unsettled';
+  return 'Quiet';
 }
 
-export function InfoPanel({ ovation, kp, forecastStale, viewer }: Props) {
+const gridDeg = (v: number, pos: string, neg: string) => `${Math.abs(v)}° ${v >= 0 ? pos : neg}`;
+const hhmm = (d: Date) => formatUtc(d).slice(11);
+
+export function InfoPanel({ ovation, kp, forecastStale, lastSuccess, fromCache, viewer }: Props) {
   const now = useNow(1000);
   const sun = useMemo(() => subsolarPoint(now), [now]);
-  const [expanded, setExpanded] = useState(false); // only affects narrow screens (CSS)
+  const verb = usePointerVerb();
+  const [open, setOpen] = useState(false);
   const bodyId = useId();
-  const summaryLocal = viewer.location && ovation ? ovationValueAt(ovation.grid, viewer.location) : null;
+  const { location } = viewer;
+
+  const local = location && ovation ? ovationValueAt(ovation.grid, location) : null;
+  const elevation = location ? solarElevation(now, location.lat, location.lon) : null;
+  const sky = elevation !== null ? skyState(elevation) : null;
+  const level = local !== null ? chanceLevel(local) : null;
+
+  // ---- The sign: what the plate says when closed ----
+  let headline: ReactNode;
+  let subline: ReactNode;
+  let figure: ReactNode = null;
+  if (location) {
+    headline = level ? `${LEVEL_TEXT[level]} here` : 'Chance here unavailable';
+    subline =
+      sky && elevation !== null ? (
+        <>
+          {SKY_TEXT[sky]}
+          <Sep />
+          Sun {elevation >= 0 ? '+' : '−'}
+          {Math.abs(elevation).toFixed(0)}°
+        </>
+      ) : null;
+    figure = local !== null ? `${local}%` : '—';
+  } else {
+    headline = 'Can you see aurora?';
+    subline = ovation ? (
+      <>
+        Highest chance now {ovation.peakNorth}% north, {ovation.peakSouth}% south
+      </>
+    ) : (
+      'Forecast unavailable'
+    );
+  }
+
+  const levelClass = level === 'possible' || level === 'likely' ? ' sign__figure--signal' : '';
 
   return (
-    <aside className="panel info-panel" aria-label="Space weather details" data-expanded={expanded}>
+    <aside className="plate" aria-label="Aurora forecast" data-open={open}>
       <button
         type="button"
-        className="info-panel__summary"
-        aria-expanded={expanded}
+        className="sign"
+        aria-expanded={open}
         aria-controls={bodyId}
-        onClick={() => setExpanded((v) => !v)}
+        onClick={() => setOpen((v) => !v)}
       >
-        <span>
-          Kp <span className="mono">{kp ? kp.kp.toFixed(2) : '—'}</span>
-          <span className="muted"> · </span>
-          {summaryLocal !== null ? (
-            <>
-              Your location <span className="mono">{summaryLocal}%</span>
-            </>
-          ) : (
-            <>
-              Peak <span className="mono">{ovation ? `N ${ovation.peakNorth}% · S ${ovation.peakSouth}%` : '—'}</span>
-            </>
-          )}
+        <span className="sign__grabber" aria-hidden="true" />
+        <span className="sign__text">
+          <span className="sign__headline">{headline}</span>
+          {subline && <span className="sign__subline">{subline}</span>}
         </span>
-        <span className="info-panel__chevron" aria-hidden="true">{expanded ? '▾' : '▴'}</span>
+        {figure !== null && (
+          <span className={`sign__figure${levelClass}${forecastStale ? ' sign__figure--stale' : ''}`}>{figure}</span>
+        )}
+        <span className="sign__chevron" aria-hidden="true">
+          <Icon name="chevron" />
+        </span>
+        <span className="visually-hidden">{open ? 'Hide details' : 'Show details'}</span>
       </button>
-      <div className="info-panel__body" id={bodyId}>
-      <LocationSection viewer={viewer} ovation={ovation} forecastStale={forecastStale} now={now} />
 
-      <section>
-        <h2 className="panel__heading">Rendering time</h2>
-        <dl>
-          <Row label="Current UTC">
-            <time className="mono" dateTime={now.toISOString()}>{formatUtc(now, true)}</time>
-          </Row>
-          <Row label="Subsolar point" hint="Where the Sun is directly overhead now (computed locally)">
-            <span className="mono">{formatLat(sun.lat)}, {formatLon(sun.lon)}</span>
-          </Row>
-        </dl>
-      </section>
+      {!location && (
+        <div className="plate__actions">
+          <button type="button" className="btn btn--primary" onClick={viewer.locate} disabled={viewer.locating}>
+            <Icon name="locate" />
+            {viewer.locating ? 'Locating…' : 'Use my location'}
+          </button>
+          <span className="dim">or {verb.toLowerCase()} the globe</span>
+        </div>
+      )}
+      {!location && viewer.error && (
+        <p className="plate__message" role="status">
+          {LOCATE_ERROR_TEXT[viewer.error]} You can {verb.toLowerCase()} the globe to choose a place instead.
+        </p>
+      )}
 
-      <section>
-        <h2 className="panel__heading">NOAA SWPC data</h2>
-        <dl>
-          <Row label="Kp index" hint="Planetary K-index, 3-hour interval (NOAA SWPC)">
-            {kp ? (
-              <span>
-                <span className="mono kp-value">{kp.kp.toFixed(2)}</span>{' '}
-                <span className="muted">{kpLabel(kp.kp)} · {formatUtc(kp.intervalStart).slice(11)}</span>
-              </span>
-            ) : (
-              <Unavailable />
+      <div className="plate__drawer" id={bodyId}>
+        <div className="plate__drawer-inner" inert={!open}>
+          <div className="plate__body">
+            {location && (
+              <section aria-labelledby={`${bodyId}-here`}>
+                <h2 className="plate__heading" id={`${bodyId}-here`}>
+                  Your place
+                </h2>
+                <dl>
+                  <Row label="Place" note={location.source === 'device' ? 'From your device, rounded to 1°' : 'Picked on the globe'}>
+                    <span className="num">
+                      {gridDeg(location.lat, 'N', 'S')}, {gridDeg(location.lon, 'E', 'W')}
+                    </span>
+                  </Row>
+                  <Row label="Chance of visible aurora" note="NOAA forecast probability for this 1° cell">
+                    {local !== null && ovation ? (
+                      <span className={forecastStale ? 'warn' : undefined}>
+                        <span className="num">{local}%</span> <span className="dim">at {hhmm(ovation.forecastTime)}</span>
+                      </span>
+                    ) : (
+                      <Unavailable />
+                    )}
+                  </Row>
+                  {sky && elevation !== null && (
+                    <Row label="Sky now" note="From the Sun’s position here">
+                      {SKY_TEXT[sky]}{' '}
+                      <span className="dim num">
+                        Sun {elevation >= 0 ? '+' : '−'}
+                        {Math.abs(elevation).toFixed(0)}°
+                      </span>
+                    </Row>
+                  )}
+                </dl>
+                <p className="plate__message">
+                  {sky === 'daylight'
+                    ? 'Aurora cannot be seen in daylight. '
+                    : sky === 'twilight'
+                      ? 'Only bright aurora shows in twilight. '
+                      : ''}
+                  The forecast covers roughly the next hour; seeing aurora also needs a clear sky.
+                </p>
+                <div className="plate__actions plate__actions--inline">
+                  {viewer.canRestoreDevice && (
+                    <button type="button" className="btn" onClick={viewer.restoreDevice}>
+                      <Icon name="locate" />
+                      Back to my location
+                    </button>
+                  )}
+                  <button type="button" className="btn btn--quiet" onClick={viewer.clear}>
+                    Clear place
+                  </button>
+                  <span className="dim">{verb} the globe to move it</span>
+                </div>
+              </section>
             )}
-          </Row>
-          <Row label="Aurora forecast for" hint="OVATION model forecast valid time">
-            {ovation ? (
-              <span className={forecastStale ? 'warn-text' : undefined}>
-                <time className="mono" dateTime={ovation.forecastTime.toISOString()}>{formatUtc(ovation.forecastTime)}</time>{' '}
-                <span className="muted">({formatRelative(ovation.forecastTime, now)})</span>
-              </span>
-            ) : (
-              <Unavailable />
-            )}
-          </Row>
-          <Row label="Based on observation" hint="Solar wind observation time the forecast is based on">
-            {ovation ? <time className="mono" dateTime={ovation.observationTime.toISOString()}>{formatUtc(ovation.observationTime)}</time> : <Unavailable />}
-          </Row>
-          <Row label="Peak aurora probability" hint="Highest forecast probability of visible aurora in each hemisphere">
-            {ovation ? (
-              <span className="mono">
-                N {ovation.peakNorth}% <span className="muted">·</span> S {ovation.peakSouth}%
-              </span>
-            ) : (
-              <Unavailable />
-            )}
-          </Row>
-        </dl>
-      </section>
 
-      <p className="panel__note">
-        Aurora location and brightness follow the NOAA OVATION forecast (probability of visible aurora).
-        Curtain shapes and motion are illustrative, not observed. Height is to scale (about 100–300 km). Clouds are a
-        static satellite-derived layer, not current weather.
-      </p>
-      <p className="panel__note panel__credits">
-        <strong>Data:</strong> NOAA Space Weather Prediction Center (OVATION, Kp).{' '}
-        <strong>Imagery:</strong> NASA Earth Observatory (Blue Marble, Black Marble), NASA SVS / NOAA CPC
-        (clouds).{' '}
-        <strong>Privacy:</strong> no cookies and no advertising trackers. Anonymous page-view statistics
-        are collected with Vercel Web Analytics (cookie-free; no personal profile is built). The site is
-        hosted by Vercel, which processes your IP address to serve it. Your browser loads data directly
-        from NOAA (services.swpc.noaa.gov), which also sees your IP address. The latest forecast is kept
-        only in this browser&rsquo;s local storage. If you choose &ldquo;Use my location&rdquo;, your
-        position is rounded to 1° and used only on this page: it is not stored or sent anywhere.
-      </p>
+            <section aria-labelledby={`${bodyId}-sw`}>
+              <h2 className="plate__heading" id={`${bodyId}-sw`}>
+                Space weather
+              </h2>
+              <dl>
+                <Row label="Kp index" note="Global geomagnetic activity, 0–9, last 3-hour interval">
+                  {kp ? (
+                    <span>
+                      <span className="num">{kp.kp.toFixed(2)}</span>{' '}
+                      <span className="dim">
+                        {kpLabel(kp.kp)}
+                        <Sep />
+                        {hhmm(kp.intervalStart)}
+                      </span>
+                    </span>
+                  ) : (
+                    <Unavailable />
+                  )}
+                </Row>
+                <Row label="Highest chance" note="Peak forecast probability in each hemisphere">
+                  {ovation ? (
+                    <span className="num">
+                      N {ovation.peakNorth}%
+                      <Sep />S {ovation.peakSouth}%
+                    </span>
+                  ) : (
+                    <Unavailable />
+                  )}
+                </Row>
+              </dl>
+            </section>
+
+            <details className="disclosure">
+              <summary>
+                Data &amp; privacy
+                <Icon name="chevron" />
+              </summary>
+              <dl>
+                <Row label="Forecast for" note="OVATION model valid time">
+                  {ovation ? (
+                    <span className={forecastStale ? 'warn' : undefined}>
+                      <time className="num" dateTime={ovation.forecastTime.toISOString()}>
+                        {formatUtc(ovation.forecastTime)}
+                      </time>{' '}
+                      <span className="dim">({formatRelative(ovation.forecastTime, now)})</span>
+                    </span>
+                  ) : (
+                    <Unavailable />
+                  )}
+                </Row>
+                <Row label="Based on observation" note="Solar wind measurement time">
+                  {ovation ? (
+                    <time className="num" dateTime={ovation.observationTime.toISOString()}>
+                      {formatUtc(ovation.observationTime)}
+                    </time>
+                  ) : (
+                    <Unavailable />
+                  )}
+                </Row>
+                <Row label="Last update" note={fromCache ? 'Saved copy in this browser' : 'Your local time'}>
+                  {lastSuccess ? (
+                    <span>
+                      <time className="num" dateTime={lastSuccess.toISOString()}>
+                        {formatLocalTime(lastSuccess)}
+                      </time>{' '}
+                      <span className="dim">({formatRelative(lastSuccess, now)})</span>
+                    </span>
+                  ) : (
+                    <span className="dim">None yet</span>
+                  )}
+                </Row>
+                <Row label="Current UTC">
+                  <time className="num" dateTime={now.toISOString()}>
+                    {formatUtc(now)}
+                  </time>
+                </Row>
+                <Row label="Sun overhead at" note="Subsolar point, computed locally">
+                  <span className="num">
+                    {formatLat(sun.lat)}, {formatLon(sun.lon)}
+                  </span>
+                </Row>
+              </dl>
+              <div className="ruled">
+                <p>
+                  <strong>What you see.</strong> Where the aurora glows, and how strongly, shows NOAA’s forecast
+                  probability of visible aurora, not its actual brightness. Curtain shapes and motion are
+                  illustrative, not observed. Height is to scale (about 100–300 km). Clouds are a static
+                  satellite-derived layer, not current weather.
+                </p>
+                <p>
+                  <strong>Data.</strong> NOAA Space Weather Prediction Center (OVATION, Kp).{' '}
+                  <strong>Imagery.</strong> NASA Earth Observatory (Blue Marble, Black Marble), NASA SVS / NOAA CPC
+                  (clouds).
+                </p>
+                <p>
+                  <strong>Privacy.</strong> No cookies and no advertising trackers. Anonymous page-view statistics
+                  are collected with Vercel Web Analytics (cookie-free; no personal profile is built). The site is
+                  hosted by Vercel, which processes your IP address to serve it. Your browser loads data directly
+                  from NOAA (services.swpc.noaa.gov), which also sees your IP address. The latest forecast is kept
+                  only in this browser’s local storage. If you choose “Use my location”, your position is rounded
+                  to 1° and used only on this page: it is not stored or sent anywhere.
+                </p>
+              </div>
+            </details>
+          </div>
+        </div>
       </div>
     </aside>
   );

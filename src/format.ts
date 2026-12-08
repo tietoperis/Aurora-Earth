@@ -16,6 +16,7 @@ export function formatRelative(from: Date, now: Date): string {
   const s = Math.round((now.getTime() - from.getTime()) / 1000);
   const abs = Math.abs(s);
   const future = s < 0;
+  if (abs < 5) return 'just now';
   let text: string;
   if (abs < 45) text = `${abs} s`;
   else if (abs < 3600) text = `${Math.round(abs / 60)} min`;

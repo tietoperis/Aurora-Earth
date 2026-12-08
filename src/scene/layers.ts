@@ -117,14 +117,14 @@ export function createSun(sunDir: THREE.Vector3) {
 /** Viewer-location marker: a thin ring with a centre dot, lying flat on the globe. */
 export function createLocationMarker(): THREE.Group {
   const material = new THREE.MeshBasicMaterial({
-    color: 0xf2f6ff,
+    color: 0xf2c94c, // sign yellow, matches the UI's signal colour
     transparent: true,
-    opacity: 0.85,
+    opacity: 1,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.0105, 0.0135, 48), material);
-  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.0035, 24), material);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.014, 0.0185, 48), material);
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.0055, 24), material);
   const group = new THREE.Group();
   group.add(ring, dot);
   group.name = 'location-marker';

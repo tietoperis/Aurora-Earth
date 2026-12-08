@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T15:00:00Z",
+  "title": "Design System: Aurora Earth",
+  "extensions": {
+    "colorMeta": {
+      "space": { "role": "neutral", "displayName": "Space", "canonical": "#000000", "tonalRamp": ["#000000", "#050607", "#0b0d0f", "#121519", "#1b1f24", "#262b31", "#33383f", "#40464e"] },
+      "night-enamel": { "role": "neutral", "displayName": "Night Enamel", "canonical": "#10161d", "tonalRamp": ["oklch(15% 0.018 245)", "oklch(19.5% 0.018 245)", "oklch(28% 0.02 245)", "oklch(38% 0.02 245)", "oklch(50% 0.018 245)", "oklch(64% 0.014 245)", "oklch(80% 0.008 245)", "oklch(95% 0.004 245)"] },
+      "enamel-raised": { "role": "neutral", "displayName": "Raised Enamel", "canonical": "#19222c", "tonalRamp": ["oklch(15% 0.02 245)", "oklch(23.5% 0.02 245)", "oklch(31% 0.02 245)", "oklch(40% 0.02 245)", "oklch(52% 0.018 245)", "oklch(65% 0.014 245)", "oklch(80% 0.008 245)", "oklch(95% 0.004 245)"] },
+      "plate-edge": { "role": "neutral", "displayName": "Plate Edge", "canonical": "#26313d", "tonalRamp": ["oklch(15% 0.02 245)", "oklch(22% 0.022 245)", "oklch(29.5% 0.024 245)", "oklch(40% 0.024 245)", "oklch(52% 0.02 245)", "oklch(65% 0.016 245)", "oklch(80% 0.01 245)", "oklch(95% 0.004 245)"] },
+      "hairline-rule": { "role": "neutral", "displayName": "Hairline Rule", "canonical": "#1f2832", "tonalRamp": ["oklch(15% 0.018 245)", "oklch(20% 0.02 245)", "oklch(26.5% 0.02 245)", "oklch(36% 0.02 245)", "oklch(48% 0.018 245)", "oklch(62% 0.014 245)", "oklch(78% 0.008 245)", "oklch(95% 0.004 245)"] },
+      "snow": { "role": "neutral", "displayName": "Snow", "canonical": "#eef2f5", "tonalRamp": ["oklch(15% 0.006 240)", "oklch(27% 0.008 240)", "oklch(40% 0.008 240)", "oklch(52% 0.008 240)", "oklch(65% 0.008 240)", "oklch(78% 0.006 240)", "oklch(88% 0.005 240)", "oklch(96% 0.005 240)"] },
+      "slate": { "role": "neutral", "displayName": "Slate", "canonical": "#9aa7b4", "tonalRamp": ["oklch(15% 0.015 245)", "oklch(27% 0.02 245)", "oklch(40% 0.022 245)", "oklch(52% 0.022 245)", "oklch(72% 0.022 245)", "oklch(80% 0.016 245)", "oklch(88% 0.01 245)", "oklch(95% 0.005 245)"] },
+      "sign-yellow": { "role": "primary", "displayName": "Reflective Sign Yellow", "canonical": "#f2c94c", "tonalRamp": ["oklch(22% 0.04 88)", "oklch(34% 0.07 88)", "oklch(46% 0.1 88)", "oklch(58% 0.13 88)", "oklch(70% 0.15 88)", "oklch(85% 0.15 88)", "oklch(91% 0.09 90)", "oklch(96% 0.04 92)"] },
+      "stale-amber": { "role": "status", "displayName": "Stale Amber", "canonical": "#f5a65b", "tonalRamp": ["oklch(22% 0.04 60)", "oklch(34% 0.07 60)", "oklch(46% 0.1 60)", "oklch(58% 0.12 60)", "oklch(70% 0.13 60)", "oklch(80% 0.12 62)", "oklch(89% 0.07 65)", "oklch(96% 0.03 68)"] },
+      "fault-coral": { "role": "status", "displayName": "Fault Coral", "canonical": "#ff8a7a", "tonalRamp": ["oklch(22% 0.05 28)", "oklch(34% 0.09 28)", "oklch(46% 0.13 28)", "oklch(58% 0.15 28)", "oklch(68% 0.15 28)", "oklch(75% 0.14 28)", "oklch(86% 0.08 28)", "oklch(95% 0.03 28)"] }
+    },
+    "typographyMeta": {
+      "figure": { "displayName": "Figure", "purpose": "The chance percentage on the sign; 36px on phones. Tabular lining figures." },
+      "headline": { "displayName": "Headline", "purpose": "The sign's one plain sentence; 22px on phones." },
+      "title": { "displayName": "Title", "purpose": "Drawer section headings and the Data & privacy summary." },
+      "body": { "displayName": "Body", "purpose": "Base size; button labels at 600." },
+      "body-small": { "displayName": "Body small", "purpose": "Sublines, status line, fact-row labels and values, plate messages (max 60ch)." },
+      "note": { "displayName": "Note", "purpose": "Slate explanatory line under a fact-row label." },
+      "label": { "displayName": "Label", "purpose": "Text under each pictogram key." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "The plate drawer, chevron and disclosure rotation." },
+      { "name": "plate-expand", "value": "240ms", "purpose": "Drawer height (grid-template-rows 0fr to 1fr) and opacity, chevron rotate 180deg." },
+      { "name": "state-change", "value": "160ms", "purpose": "Hover fill, colour and border changes on keys, buttons and the chevron target." },
+      { "name": "reduced-motion", "value": "transition-duration: 0.01ms; animation: none", "purpose": "Applied globally under prefers-reduced-motion: reduce." }
+    ],
+    "breakpoints": [
+      { "name": "phone", "value": "640px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Sign Plate",
+      "kind": "custom",
+      "refersTo": "plate",
+      "description": "The trailhead sign: one opaque plate, one plain answer, a large tabular figure, and a chevron that opens details in place.",
+      "html": "<div class=\"ds-plate\"><button class=\"ds-sign\" type=\"button\"><span class=\"ds-sign-text\"><span class=\"ds-sign-headline\">Possible here</span><span class=\"ds-sign-subline\">Dark sky &middot; Sun &minus;14&deg;</span></span><span class=\"ds-sign-figure\">27%</span><span class=\"ds-sign-chevron\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><path d=\"M6 15l6-6 6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></span></button></div>",
+      "css": ".ds-plate { width: 384px; max-width: 100%; background: var(--plate, #10161d); border: 1px solid var(--edge, #26313d); border-radius: 14px; color: var(--snow, #eef2f5); font-family: 'Overpass', ui-sans-serif, system-ui, sans-serif; } .ds-sign { display: grid; grid-template-columns: 1fr auto 44px; align-items: center; gap: 4px 12px; width: 100%; min-height: 72px; padding: 14px 8px 14px 20px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .ds-sign:focus-visible { outline: 2px solid #eef2f5; outline-offset: -2px; } .ds-sign-text { display: grid; gap: 2px; } .ds-sign-headline { font-size: 24px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; } .ds-sign-subline { font-size: 14px; color: #9aa7b4; } .ds-sign-figure { font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums lining-nums; padding-top: 4px; color: #f2c94c; } .ds-sign-chevron { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #9aa7b4; transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), background-color 160ms, color 160ms; } .ds-sign:hover .ds-sign-chevron { background: #19222c; color: #eef2f5; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Snow-filled action, one per view (Use my location).",
+      "html": "<button class=\"ds-btn ds-btn-primary\" type=\"button\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3.5v3\"/><path d=\"M12 17.5v3\"/><path d=\"M3.5 12h3\"/><path d=\"M17.5 12h3\"/><path d=\"M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z\"/></g></svg>Use my location</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid #26313d; border-radius: 10px; background: #19222c; color: #eef2f5; font-family: 'Overpass', ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; transition: background-color 160ms, border-color 160ms; } .ds-btn:hover { border-color: #9aa7b4; } .ds-btn:focus-visible { outline: 2px solid #eef2f5; outline-offset: 2px; } .ds-btn-primary { background: #eef2f5; border-color: #eef2f5; color: #10161d; } .ds-btn-primary:hover { background: #fff; border-color: #fff; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Raised-enamel action inside the drawer (Back to my location).",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Back to my location</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid #26313d; border-radius: 10px; background: #19222c; color: #eef2f5; font-family: 'Overpass', ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; transition: border-color 160ms; } .ds-btn-secondary:hover { border-color: #9aa7b4; } .ds-btn-secondary:focus-visible { outline: 2px solid #eef2f5; outline-offset: 2px; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Transparent-fill secondary for low-stakes actions (Clear place).",
+      "html": "<button class=\"ds-btn-quiet\" type=\"button\">Clear place</button>",
+      "css": ".ds-btn-quiet { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #26313d; border-radius: 10px; background: transparent; color: #eef2f5; font-family: 'Overpass', ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; transition: border-color 160ms; } .ds-btn-quiet:hover { border-color: #9aa7b4; } .ds-btn-quiet:focus-visible { outline: 2px solid #eef2f5; outline-offset: 2px; }"
+    },
+    {
+      "name": "Pictogram Keys",
+      "kind": "nav",
+      "refersTo": "keys-plate",
+      "description": "Labelled view-control keys on their own enamel plate; pressed keys turn the pictogram sign-yellow.",
+      "html": "<nav class=\"ds-keys\" aria-label=\"View controls\"><button class=\"ds-key\" type=\"button\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 4c1.6 2.4-1.2 4.6.4 7.6c1 1.8.2 3.2-.4 4.4\"/><path d=\"M10 4c1.6 2.6-1.2 5 .4 8.2c1 2-.2 4.4-.4 7.3\"/><path d=\"M15 4c1.6 2.4-1.2 4.4.4 7.2c.8 1.6 0 2.8-.4 3.8\"/><path d=\"M19.5 4c1.2 2-1 3.6.2 6\"/></g></svg><span>Aurora</span></button><button class=\"ds-key\" type=\"button\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><path d=\"M7.5 18h9a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 7.3 10.2 4 4 0 0 0 7.5 18z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><span>Clouds</span></button><button class=\"ds-key ds-key-action\" type=\"button\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 9V5h4\"/><path d=\"M16 5h4v4\"/><path d=\"M20 15v4h-4\"/><path d=\"M8 19H4v-4\"/><path d=\"M12 10.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z\"/></g></svg><span>Reset</span></button></nav>",
+      "css": ".ds-keys { display: inline-flex; gap: 4px; padding: 6px; background: #10161d; border: 1px solid #26313d; border-radius: 14px; } .ds-key { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 68px; height: 58px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #9aa7b4; font-family: 'Overpass', ui-sans-serif, system-ui, sans-serif; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background-color 160ms, color 160ms; } .ds-key:hover, .ds-key[aria-pressed='true'] { background: #19222c; color: #eef2f5; } .ds-key[aria-pressed='true'] svg { color: #f2c94c; } .ds-key-action { color: #eef2f5; } .ds-key:focus-visible { outline: 2px solid #eef2f5; outline-offset: -2px; }"
+    },
+    {
+      "name": "Status Line",
+      "kind": "chip",
+      "refersTo": "status-line",
+      "description": "The single top-left pill: status dot, state, and data age in slate.",
+      "html": "<p class=\"ds-status\"><span class=\"ds-status-dot\"></span><span>Live NOAA forecast</span><span class=\"ds-status-age\">updated 2 min ago</span></p>",
+      "css": ".ds-status { display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 8px 14px 7px; border-radius: 999px; background: #10161d; border: 1px solid #26313d; color: #eef2f5; font-family: 'Overpass', ui-sans-serif, system-ui, sans-serif; font-size: 14px; } .ds-status-dot { width: 8px; height: 8px; border-radius: 50%; background: #eef2f5; flex: none; } .ds-status-age { color: #9aa7b4; } .ds-status-age::before { content: ''; display: inline-block; width: 3px; height: 3px; margin-right: 10px; border-radius: 50%; background: #9aa7b4; vertical-align: 0.3em; }"
+    },
+    {
+      "name": "Fact Rows",
+      "kind": "card",
+      "refersTo": "fact-row",
+      "description": "One fact per hairline-ruled row: label and slate note left, tabular value right.",
+      "html": "<dl class=\"ds-rows\"><div class=\"ds-row\"><dt>Kp index<span class=\"ds-row-note\">Global geomagnetic activity, 0&ndash;9</span></dt><dd>2.33 <span class=\"ds-dim\">Quiet</span></dd></div><div class=\"ds-row\"><dt>Forecast for<span class=\"ds-row-note\">OVATION model valid time</span></dt><dd>2026-12-08 14:35</dd></div><div class=\"ds-row\"><dt>Based on observation</dt><dd><span class=\"ds-dim\">Unavailable</span></dd></div></dl>",
+      "css": ".ds-rows { margin: 0; width: 340px; padding: 0 20px; background: #10161d; color: #eef2f5; font-family: 'Overpass', ui-sans-serif, system-ui, sans-serif; } .ds-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid #1f2832; font-size: 14px; } .ds-row:first-child { border-top: 0; } .ds-row dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums lining-nums; } .ds-row-note { display: block; margin-top: 2px; font-size: 12.5px; color: #9aa7b4; } .ds-dim { color: #9aa7b4; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Trail Marker",
+    "overview": "The interface speaks like a trailhead sign in Nordic wayfinding: one solid enamel plate gives one plain answer, readable in the dark. The Earth is the identity and fills the screen edge to edge; every piece of interface is a small, opaque sign docked at its margin, never a floating glass panel over it. There is no logo or wordmark. The first thing a visitor reads is a question or an answer (\"Can you see aurora?\", \"Low chance here · 2%\"), set large, with jargon one tap deeper.\n\nDensity is low at rest and high on demand. Closed, the plate holds a headline, one subline and a big tabular figure. Opened, the same plate grows in place into ruled rows, one fact per row, label left and value right on a registered tabular column, with times, Kp, credits and privacy behind a \"Data & privacy\" disclosure. Rank comes from type size alone; colour is reserved for the chance level and the active state.\n\nThis world deliberately refuses the category default of a sci-fi glass HUD: no translucent blur, no neon glow, no gradient wordmark, no stack of data cards. Plates are flat enamel with a 1px edge, the way a painted sign is flat.",
+    "keyCharacteristics": [
+      "Full-bleed globe; interface docked to the corners on one shared bottom baseline.",
+      "Opaque night-enamel plates with a 1px edge and 14px corners; no blur, glow or shadow.",
+      "Overpass (road-sign lineage), sentence case, untracked; numerals large and tabular.",
+      "Sign-yellow appears only on the chance level and on active pictograms.",
+      "One surface: details slide out of the same plate rather than opening a new panel.",
+      "Authored 2px-stroke pictograms, each with a visible text label."
+    ],
+    "rules": [
+      { "name": "The One Signal Rule", "body": "Sign-yellow marks the chance level and the active state, and nothing else. If a third thing wants yellow, it should get size instead.", "section": "colors" },
+      { "name": "The Enamel Rule", "body": "Plates are fully opaque night-enamel. Never translucent, never blurred, never tinted by the globe behind them.", "section": "colors" },
+      { "name": "The Size Ranks Rule", "body": "Hierarchy is carried by size and weight. Colour never promotes a line; the only coloured type is the chance figure.", "section": "typography" },
+      { "name": "The Sentence Case Rule", "body": "Everything is sentence case and untracked. No uppercase labels, no letter-spaced caps.", "section": "typography" },
+      { "name": "The Tabular Rule", "body": "Every number that can change (percentages, Kp, times, coordinates) is set in tabular lining figures so values hold their column as they tick.", "section": "typography" },
+      { "name": "The Painted Sign Rule", "body": "If an element needs to stand out, give it a solid fill or more size. Never a shadow, glow or blur.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do set every plate in opaque night-enamel with a 1px plate-edge border and 14px corners.",
+      "Do answer in a plain sentence first, then give the number large and tabular, then put jargon (Kp, OVATION times) in the drawer.",
+      "Do reserve sign-yellow for the chance level and the active key pictogram.",
+      "Do give every pictogram a visible text label and a target of at least 44px.",
+      "Do open details inside the same plate with the 240ms out-expo height-and-opacity transition, and respect reduced motion.",
+      "Do put one fact per row on a ruled, right-aligned tabular column, and write \"Unavailable\" when a value is missing."
+    ],
+    "donts": [
+      "Don't use translucent glass, backdrop blur, glow, neon accents or drop shadows on interface surfaces.",
+      "Don't add a logo, wordmark or gradient title; the globe is the identity.",
+      "Don't stack separate data cards; extend the one plate instead.",
+      "Don't use colour to rank text; use size and weight.",
+      "Don't use uppercase or letter-spaced labels.",
+      "Don't ship icon-only controls whose meaning depends on hover."
+    ]
+  }
+}

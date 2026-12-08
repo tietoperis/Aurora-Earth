@@ -13,6 +13,8 @@ import { createAtmosphere, createAurora, createClouds, createEarth, createLocati
 const HOME_LAT = 52;
 const HOME_LON = -12;
 const HOME_DISTANCE = 4.4;
+/** Fraction of the viewport height the globe is raised by on portrait screens. */
+const PORTRAIT_LIFT = 0.1;
 
 const AURORA_FADE_S = 0.6;
 const CLOUD_FADE_S = 0.6;
@@ -253,6 +255,10 @@ export class EarthScene {
   private resize(): void {
     const { width, height } = this.size();
     this.camera.aspect = width / height;
+    // Portrait phones: the forecast sheet and controls occupy the bottom, so lift the globe
+    // into the free space above them (shifts the projection only; picking stays consistent).
+    if (width / height < 0.8) this.camera.setViewOffset(width, height, 0, Math.round(height * PORTRAIT_LIFT), width, height);
+    else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
     this.renderer.domElement.style.width = `${width}px`;

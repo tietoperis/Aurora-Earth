@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import { EarthView } from './components/EarthView';
 import { TopBar } from './components/TopBar';
@@ -19,6 +19,12 @@ export function App() {
   const now = useNow(30_000);
   const stale = isForecastStale(weather.ovation, now);
 
+  // When a place is set, stop orbiting so its marker stays in view.
+  const placeKey = viewer.location ? `${viewer.location.lat},${viewer.location.lon}` : null;
+  useEffect(() => {
+    if (placeKey) setAutoRotate(false);
+  }, [placeKey]);
+
   return (
     <div className="app">
       <EarthView
@@ -37,16 +43,25 @@ export function App() {
         fromCache={weather.ovationSource === 'cache'}
         forecastStale={stale}
       />
-      <InfoPanel ovation={weather.ovation} kp={weather.kp} forecastStale={stale} viewer={viewer} />
-      <ControlBar
-        autoRotate={autoRotate}
-        auroraVisible={auroraVisible}
-        cloudsVisible={cloudsVisible}
-        onAutoRotate={setAutoRotate}
-        onAurora={setAuroraVisible}
-        onClouds={setCloudsVisible}
-        onReset={onReset}
+      <div className="dock">
+        <InfoPanel
+        ovation={weather.ovation}
+        kp={weather.kp}
+        forecastStale={stale}
+        lastSuccess={weather.lastSuccess}
+        fromCache={weather.ovationSource === 'cache'}
+        viewer={viewer}
       />
+        <ControlBar
+          autoRotate={autoRotate}
+          auroraVisible={auroraVisible}
+          cloudsVisible={cloudsVisible}
+          onAutoRotate={setAutoRotate}
+          onAurora={setAuroraVisible}
+          onClouds={setCloudsVisible}
+          onReset={onReset}
+        />
+      </div>
       <Analytics />
     </div>
   );

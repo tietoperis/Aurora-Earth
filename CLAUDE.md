@@ -40,7 +40,7 @@ src/
   geo/        lat/lon <-> Earth-fixed 3D coordinates, grid -> texture packing
   scene/      Three.js setup: Earth, clouds, atmosphere, aurora, stars, camera/controls
   shaders/    GLSL (earth day/night, atmosphere rim, aurora shell + curtains, clouds)
-  components/ React UI (header status, right info panel, bottom controls)
+  components/ React UI (status line, forecast plate / mobile bottom sheet with "Data & privacy", view keys)
 public/textures/  bundled NASA textures (public domain), served from 'self'
 ```
 
