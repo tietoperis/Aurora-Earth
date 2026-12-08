@@ -1,5 +1,5 @@
 import type { ConnectionStatus } from '../data/useSpaceWeather';
-import { formatLocalTime, formatRelative } from '../format';
+import { formatRelative } from '../format';
 import { useNow } from '../useNow';
 
 interface Props {
@@ -9,41 +9,34 @@ interface Props {
   forecastStale: boolean;
 }
 
-const STATUS_LABEL: Record<ConnectionStatus, string> = {
-  connecting: 'Connecting to NOAA',
-  live: 'NOAA connected',
-  retrying: 'NOAA unreachable · retrying',
-  offline: 'NOAA unavailable',
-};
-
+/** One quiet status line. No brand mark: the globe is the identity. */
 export function TopBar({ status, lastSuccess, fromCache, forecastStale }: Props) {
-  const now = useNow(1000);
+  const now = useNow(15_000);
   const tone = status === 'live' && !forecastStale ? 'ok' : status === 'connecting' ? 'pending' : status === 'offline' ? 'bad' : 'warn';
 
+  let label: string;
+  if (status === 'connecting') label = 'Connecting to NOAA';
+  else if (status === 'live') label = forecastStale ? 'Forecast is stale' : 'Live NOAA forecast';
+  else if (status === 'retrying') label = 'NOAA unreachable, retrying';
+  else label = 'NOAA unavailable';
+
+  const age = lastSuccess
+    ? `${fromCache ? 'saved copy, ' : 'updated '}${formatRelative(lastSuccess, now)}`
+    : status === 'connecting'
+      ? null
+      : 'no forecast yet';
+
   return (
-    <header className="topbar">
-      <div className="brand">
-        <span className="brand__mark" aria-hidden="true" />
-        <h1 className="brand__title">AURORA EARTH</h1>
-      </div>
-      <div className="topbar__status">
-        <span className={`status-pill status-pill--${tone}`} role="status" aria-live="polite">
-          <span className="status-pill__dot" aria-hidden="true" />
-          {STATUS_LABEL[status]}
-          {status === 'live' && forecastStale ? ' · forecast stale' : ''}
+    <header className="status">
+      <h1 className="visually-hidden">Aurora Earth</h1>
+      <p className={`status__line status__line--${tone}`}>
+        <span className="status__dot" aria-hidden="true" />
+        {/* Only the state is live; the ticking age is not re-announced. */}
+        <span role="status" aria-live="polite">
+          {label}
         </span>
-        <span className="topbar__updated">
-          {lastSuccess ? (
-            <>
-              Last successful update{' '}
-              <time dateTime={lastSuccess.toISOString()}>{formatLocalTime(lastSuccess)}</time>{' '}
-              <span className="muted">({formatRelative(lastSuccess, now)}{fromCache ? ', saved copy' : ''})</span>
-            </>
-          ) : (
-            <span className="muted">No successful update yet</span>
-          )}
-        </span>
-      </div>
+        {age && <span className="status__age">{age}</span>}
+      </p>
     </header>
   );
 }

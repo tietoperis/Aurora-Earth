@@ -10,6 +10,8 @@ export type LocateError = 'denied' | 'unavailable' | 'unsupported';
  */
 export function useViewerLocation() {
   const [location, setLocation] = useState<GridLocation | null>(null);
+  // The last device fix, kept (in memory only) so a stray tap on the globe can be undone.
+  const [deviceLocation, setDeviceLocation] = useState<GridLocation | null>(null);
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState<LocateError | null>(null);
 
@@ -24,8 +26,10 @@ export function useViewerLocation() {
       (pos) => {
         setLocating(false);
         const snapped = snapToGrid(pos.coords.latitude, pos.coords.longitude, 'device');
-        if (snapped) setLocation(snapped);
-        else setError('unavailable');
+        if (snapped) {
+          setLocation(snapped);
+          setDeviceLocation(snapped);
+        } else setError('unavailable');
       },
       (err) => {
         setLocating(false);
@@ -46,8 +50,15 @@ export function useViewerLocation() {
 
   const clear = useCallback(() => {
     setLocation(null);
+    setDeviceLocation(null);
     setError(null);
   }, []);
 
-  return { location, locating, error, locate, pick, clear };
+  const restoreDevice = useCallback(() => {
+    if (deviceLocation) setLocation(deviceLocation);
+  }, [deviceLocation]);
+
+  const canRestoreDevice = deviceLocation !== null && location?.source !== 'device';
+
+  return { location, locating, error, locate, pick, clear, restoreDevice, canRestoreDevice };
 }
